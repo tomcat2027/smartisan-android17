@@ -1,0 +1,14 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+bash verify
+pkg=$(adb shell pm path com.android.systemui|head -1|cut -c9-|tr -d '\r')
+sha=$(shasum -a 256 v3/ui.apk|awk '{print $1}')
+test "$(adb shell sha256sum "$pkg"|awk '{print $1}')" = "$sha"
+echo "com.android.systemui $sha"
+apksigner verify --print-certs v3/ui.apk|head -2
+adb shell 'echo "SystemUI PID";pidof com.android.systemui;getprop ro.boot.audio.tinyalsa.simulate_input;dumpsys package com.smartisanos.expandservice|grep -E "ActionMappingProvider|AppConfigProvider|LauncherCallProvider|UserConfigProvider"|head -8'
+adb logcat -d -s R2SystemUI R2Config R2Ext |grep -E ' I R2| D R2SystemUI'
+ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration,nb_frames -of compact v3/mic.mp4
+ffmpeg -nostdin -hide_banner -i v3/mic.mp4 -af volumedetect -vn -f null - 2>&1|grep 'mean_volume'
+ffmpeg -nostdin -v error -xerror -i v3/mic.mp4 -fps_mode passthrough -enc_time_base demux -f null -

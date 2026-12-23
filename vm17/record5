@@ -1,0 +1,43 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5578
+focus(){ for t in {1..15};do if adb shell dumpsys window |grep mCurrentFocus |grep -Fq "$1";then return 0;fi;sleep 0.4;done;return 1; }
+start(){ adb shell am start -W -n "$1";sleep 2; }
+capture(){ adb exec-out screencap -p >"five-$1.png"; }
+adb shell 'am force-stop com.r2smart.camera2;am force-stop com.smartisanos.security;input keyevent HOME'
+sleep 1
+adb shell screenrecord --size 720x1560 --bit-rate 5500000 --time-limit 54 /sdcard/port5b.mp4 >rec5.log 2>&1 &
+pid=$!
+sleep 1
+start com.r2smart.settings/com.android.settings.Settings
+focus com.r2smart.settings
+capture settings
+adb shell 'input tap 274 1514;sleep 2'
+focus com.smartisanos.sidebar
+capture step
+adb shell 'input tap 1061 1170;sleep 1'
+capture edge
+adb shell 'input tap 1003 1028;sleep 2'
+capture switch
+adb shell input keyevent HOME
+start com.r2smart.contacts/com.android.contacts.activities.DialtactsActivity
+focus DialtactsActivity
+adb shell 'input tap 181 1300;sleep .4;input tap 540 1300;sleep .4;input tap 900 1300;sleep 1'
+focus DialtactsActivity
+capture phone
+adb shell 'input tap 899 2030;sleep 1;input keyevent HOME'
+start com.smartisanos.security/com.smartisanos.securitycenter.MainActivity
+focus com.smartisanos.security
+capture manager
+adb shell 'sleep 1;input keyevent HOME'
+start com.r2smart.camera2/com.android.camera.CameraLauncher
+focus com.r2smart.camera2
+sleep 2
+capture camera
+adb shell 'input keyevent HOME'
+start com.r2smart.settings/com.android.settings.Settings
+focus com.r2smart.settings
+adb shell 'input tap 349 488;sleep 2'
+capture wifi
+adb shell 'input keyevent BACK'
+wait "$pid"
+adb pull /sdcard/port5b.mp4 port5b.mp4

@@ -1,0 +1,13 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+adb shell 'getprop ro.boot.qemu.avd_name; getprop ro.build.version.sdk; getprop sys.boot_completed'
+pid=$(adb shell pidof com.android.systemui|tr -d '\r')
+test -n "$pid"
+echo "SystemUI pid=$pid"
+f=$(adb shell pm path com.android.systemui|head -1|cut -c9-|tr -d '\r')
+adb shell sha256sum "$f"|grep "$(shasum -a 256 v14/ui.apk|awk '{print $1}')"
+adb logcat -d --pid="$pid" -s R2Graph:I R2Register:I R2Boot:I R2Services:I >v14/live.log
+adb logcat -b events -d|awk '/am_(crash|anr):/{n++}END{print "ANR or crash events in available buffer:",n+0;exit (n>0)}'
+test "$pid" = "$(adb shell pidof com.android.systemui|tr -d '\r')"

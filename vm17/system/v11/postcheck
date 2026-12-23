@@ -1,0 +1,12 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test ! -f v11/temporary.lock
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+adb shell settings get system ringtone|cmp - v11/default.before
+for vol in internal external;do
+ adb shell content query --uri content://media/$vol/audio/media --projection _data:title:is_ringtone |grep '/R2_.*is_ringtone=1'
+done >v11/postcheck.log
+diff <(sed 's/^.*_data=//' v11/after.log|sort) <(sed 's/^.*_data=//' v11/postcheck.log|sort)
+adb shell 'dumpsys window|grep mCurrentFocus;pidof com.android.systemui;cmd media_session volume --stream 3 --get|tail -1;cmd netpolicy get restrict-background;settings get system accelerometer_rotation'
+adb logcat -d -s R2Policy:I R2Controls:I R2Tasks:I|tail -12

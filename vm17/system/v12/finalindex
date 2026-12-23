@@ -1,0 +1,3 @@
+set -eu
+nice -n 12 java -Xmx520m -XX:ActiveProcessorCount=2 -cp 'v12:../*' Index host v12/ui.apk >v12/final.tsv 2>v12/delta.log
+nice -n 12 python3 v12/delta.py >>v12/delta.log

@@ -1,0 +1,39 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+adb shell 'getprop ro.build.fingerprint;pidof com.android.systemui;dumpsys window|grep mCurrentFocus;cmd overlay list | grep r2os'
+for pair in 'v9/foundation.apk local.r2os.foundation' 'v12/ui.apk com.android.systemui';do
+ set -- $pair
+ apksigner verify "$1"
+ f=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ adb shell sha256sum "$f"|grep "$(shasum -a 256 "$1"|awk '{print $1}')"
+done
+python3 v12/preflight.py
+python3 - <<'PY'
+from pathlib import Path
+import re,zipfile,csv
+p=Path('v12')
+res=Path('orig.res').read_text()
+runtime=(p/'runtime.log').read_text()
+for token in ('original UIHandler on main; SystemUiDecoration parcel + clone PASS','status bar decoration bound','validated 20 default window animation slots','SmartisanQSContainer shown'):
+ assert token in runtime,token
+items=re.findall(r'default attr=(\d+) xml=(\w+) oldMs=(\d+) newMs=(\d+)',runtime)
+names=re.findall('"([a-z_]+)"',(p/'WindowMotion.java').read_text().split('String[] resources={')[1].split('};')[0])
+assert len(names)==20
+assert all(names[int(i)-4]==n for i,n,_,_ in items)
+style=Path('v12/android/com/android/internal/R$styleable.smali').read_text()
+with zipfile.ZipFile('android.apk') as r,zipfile.ZipFile('v9/foundation.apk') as o,(p/'motion.tsv').open('w') as f:
+ print('slot\tandroid17_attr\tfactory_xml\tidentical_bytes\tobservations\ttiming_ms_before_after',file=f)
+ for i,n in enumerate(names,4):
+  key=re.search(r'WindowAnimation_(\w+Animation):I = '+hex(i)+r'$',style,re.M)[1]
+  source=('smartisan_' if i<8 else '')+n
+  assert re.search(' '+key+r'\(0x\w+\)=@anim/'+source+r'$',res,re.M),key
+  same=r.read('res/anim/'+source+'.xml')==o.read('res/anim/'+n+'.xml')
+  times=[a+'/'+b for j,_,a,b in items if int(j)==i]
+  print(i,key,source,same,len(times),','.join(sorted(set(times))) or '-',sep='\t',file=f)
+print('runtime slots',sorted(set(int(i) for i,_,_,_ in items)))
+print('old/new duration pairs',sorted(set((a,b) for _,_,a,b in items)))
+print('R2 dex',sum(n.endswith('.dex') for n in zipfile.ZipFile('com.android.systemui.apk').namelist()))
+PY
+adb logcat -b events -d|awk '/am_(anr|crash):/{print substr($0,1,125);n++}END{print "ANR or crash events in available buffer:",n+0}'

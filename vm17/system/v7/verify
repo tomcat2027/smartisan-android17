@@ -1,0 +1,30 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test ! -e v7/temporary.lock
+adb shell 'getprop ro.build.fingerprint;wm size;wm density;settings list global|grep ^launcher;settings get secure navigation_mode;settings get system time_12_24;cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME;pidof com.android.systemui;pidof com.android.phone;dumpsys lock_settings|grep CredentialType'
+for pair in 'ui com.android.systemui' 'desktop com.smartisanos.launcher' 'blue com.smartisanos.launcher.theme.lightblue' 'catalog com.smartisanos.launcher.themes';do
+ set -- $pair
+ path=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ test -n "$path"
+ sha=$(shasum -a 256 "v7/$1.apk"|awk '{print $1}')
+ test "$(adb shell sha256sum "$path"|awk '{print $1}')" = "$sha"
+ apksigner verify "v7/$1.apk"
+ echo "$2 $sha"
+done
+python3 - <<'PY'
+from zipfile import ZipFile
+z=ZipFile('v7/ui.apk')
+for file,pattern in [('com.smartisanos.keyguard.apk','res/drawable-xxhdpi-v4/face_loop_'),('com.android.systemui.apk','res/drawable-nodpi-v4/fingerprint_icon.png'),('com.smartisanos.keyguard.apk','res/drawable-400dpi-v4/keyguard_lock_pattern_view_background.png'),('com.smartisanos.keyguard.apk','res/drawable-400dpi-v4/password_input_bg.9.png')]:
+ src=ZipFile(file)
+ names=[n for n in src.namelist() if n.startswith(pattern)]
+ assert names and all(src.read(n)==z.read('assets/r2/'+n.split('/')[-1]) for n in names)
+ print('MATCH',len(names),pattern)
+src=ZipFile('../lightblue.apk')
+blue=ZipFile('v7/blue.apk')
+names=[n for n in src.namelist() if n.startswith('assets/Textures/')]
+assert names and all(src.read(n)==blue.read(n) for n in names)
+print('MATCH',len(names),'launcher lightblue textures')
+PY
+adb logcat -d -s NewLauncher|grep -E 'getLayoutDirPath|window w'|tail -3
+bash v7/phone

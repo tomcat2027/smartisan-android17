@@ -1,0 +1,5 @@
+set -eu
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell am start -W -n "$1"
+sleep 1.4
+adb shell dumpsys window|grep mCurrentFocus

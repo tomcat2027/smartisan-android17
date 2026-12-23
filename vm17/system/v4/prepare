@@ -1,0 +1,7 @@
+set -eu
+bash v3/prepare
+python3 v3/patch.py
+mkdir -p v4/qs
+cp v3/qs/*.smali v4/qs/
+unzip -p Sys17.apk classes.dex >s17classes.dex
+java -Xmx2600m -cp '../*' org.jf.baksmali.Main d --api 35 s17classes.dex -o ui17base

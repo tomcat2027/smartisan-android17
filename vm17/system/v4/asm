@@ -1,0 +1,4 @@
+set -eu
+python3 v4/patchkeys.py
+java -Xmx2600m -cp '../*' org.jf.smali.Main a --api 35 ui17base -o v4/classes.dex
+java -Xmx2450m -cp '../*' org.jf.smali.Main a --api 35 ui17 -o v4/classes2.dex

@@ -1,0 +1,17 @@
+calendar com.android.calendar/com.android.calendar.AllInOneActivity
+recorder com.smartisanos.recorder/com.smartisanos.recorder.activity.RecorderRecordActivity
+calculator com.smartisanos.calculator/com.smartisanos.calculator.Calculator
+clock com.smartisanos.clock/com.smartisanos.clock.activity.ClockActivity
+weather com.smartisanos.weather/com.smartisanos.weather.CityWeather
+wallet com.smartisanos.wallet/com.smartisanos.wallet.WalletMainActivity
+manager com.smartisanos.security/com.smartisanos.securitycenter.MainActivity
+notes com.smartisanos.notes/com.smartisanos.notes.NotesActivity
+files com.smartisanos.filemanager/com.smartisan.filemanager.MainActivity
+writer com.smartisanos.writer/com.smartisanos.notes.NotesActivity
+phone com.android.contacts/com.android.contacts.activities.DialtactsActivity
+browser com.android.browser/
+sms com.android.mms/com.android.mms.ui.ConversationList
+step com.smartisanos.sidebar/com.smartisanos.sidebar.setting.SettingActivity
+gallery com.android.gallery3d/com.android.gallery3d.app.Gallery
+camera com.android.camera2/
+settings com.android.settings/com.android.settings.Settings

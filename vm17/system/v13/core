@@ -1,0 +1,7 @@
+set -eu
+if [ ! -d v13/ui ];then cp -cR ui17 v13/ui;fi
+python3 v13/hook.py
+java -XX:ActiveProcessorCount=2 -Xmx1650m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v13/ui -o v13/classes2.next
+test -s v13/classes2.next
+mv v13/classes2.next v13/classes2.dex
+cp v12/{classes,classes3}.dex v13/

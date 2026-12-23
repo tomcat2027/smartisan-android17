@@ -1,0 +1,7 @@
+set -eu
+unzip -p com.android.systemui.apk classes10.dex >v5/classes10.dex
+java -cp '../*' org.jf.baksmali.Main d v5/classes10.dex --classes 'Lcom/android/systemui/SystemUIService;,Lcom/android/systemui/SystemUIApplication;' -o v5/orig
+python3 v5/port.py
+java -Xmx2600m -cp '../*' org.jf.smali.Main a --api 35 ui17base -o v5/classes.dex
+cp v4/classes2.dex v5/
+bash v5/build

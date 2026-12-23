@@ -1,0 +1,15 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+python3 v5/check.py >v5/check.log
+bash v5/services >v5/services.log
+test "$(grep -c 'result=PASS' v5/services.log)" = 2
+adb root
+adb wait-for-device
+adb remount >v5/mount.log 2>&1
+grep -q 'Remount succeeded' v5/mount.log
+adb push foundation.apk /product/overlay/R2OSfoundation.apk
+adb shell 'chmod 644 /product/overlay/R2OSfoundation.apk;restorecon /product/overlay/R2OSfoundation.apk;sync'
+adb unroot
+adb wait-for-device
+bash v5/stage

@@ -1,0 +1,8 @@
+set -e
+python3 - <<'PY'
+exec(open('patch.py').read().split("stub('ext")[0])
+stub('ext/smartisanos/api/ResourcesSmt','addResourceCallback')
+PY
+java -cp '*' org.jf.smali.Main a --api 30 ext -o classes3.dex 2>err
+if test -s err;then head err;exit 1;fi
+d8 --min-api 30 --output repack classes3.dex; cp repack/classes.dex classes3.dex

@@ -1,0 +1,19 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.audio.tinyalsa.simulate_input | tr -d "\r")" = 1
+adb emu avd name|grep -q R2OS
+adb shell 'input keyevent 224;sleep .7;input swipe 540 1910 540 290 450;sleep 1;am force-stop com.r2smart.camera2;am start -W -n com.r2smart.camera2/com.android.camera.CameraLauncher;sleep 4'
+adb shell dumpsys window |grep mCurrentFocus|grep CameraLauncher
+adb shell 'input tap 434 2140;sleep .6'
+adb shell "input tap 535 1910;sleep 1"
+sleep 1
+adb shell 'sleep 3'
+adb exec-out screencap -p >v3/rec.png
+adb shell 'sleep 2;input tap 541 1910;sleep 2'
+adb logcat -d -s R2Capture |tail -8
+file=$(adb shell 'ls -t /sdcard/DCIM/Camera/*.mp4|head -1'|tr -d '\r')
+echo "$file"
+adb pull "$file" v3/mic.mp4
+adb shell input keyevent HOME
+ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration,nb_frames -of compact v3/mic.mp4
+ffmpeg -hide_banner -i v3/mic.mp4 -af volumedetect -vn -f null - 2>&1|grep volume|head -6

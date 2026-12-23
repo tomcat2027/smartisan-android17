@@ -1,0 +1,4 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+adb shell 'settings put secure screensaver_components local.r2os.kit/.SystemKit\$Clock;settings put secure screensaver_enabled 1;settings put secure screensaver_activate_on_sleep 1;settings put secure lockscreen_use_double_line_clock 0;locksettings set-disabled false;cmd statusbar set-tiles "wifi,bt,custom(local.r2os.kit/.SystemKit\$Calc),custom(local.r2os.kit/.SystemKit\$Recorder),cell,rotation,flashlight,airplane,location,dnd,battery,screenrecord,alarm,cast";settings get secure sysui_qs_tiles;am start -n local.r2os.kit/.SystemKit'

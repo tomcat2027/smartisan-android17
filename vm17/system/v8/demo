@@ -1,0 +1,48 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+focus(){
+ for n in {1..14};do
+  if adb shell dumpsys window|grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .4
+ done
+ return 1
+}
+adb shell 'am force-stop com.android.email;input keyevent HOME;sleep 2'
+focus smt_launcher
+adb shell screenrecord --size 720x1560 --bit-rate 4800000 --time-limit 42 /sdcard/R2Mail8.mp4 >v8/record.log 2>&1 &
+r=$!
+sleep 1.7
+adb shell 'input tap 675 630;sleep 3'
+dismiss(){
+if adb shell dumpsys window |grep mCurrentFocus|grep GrantPermissionsActivity;then
+ adb shell 'input keyevent BACK;sleep 1.4'
+fi
+}
+dismiss
+focus AccountSettingPreset
+adb exec-out screencap -p >v8/mail.png
+adb shell 'input tap 542 1882;sleep 1.6'
+dismiss
+focus AccountSetupBasics
+adb exec-out screencap -p >v8/fields.png
+adb shell 'input tap 160 887;sleep 1.6'
+dismiss
+focus AccountSetupType
+adb exec-out screencap -p >v8/protocol.png
+adb shell 'input swipe 423 2 423 1540 460;sleep 1.3'
+focus SmartisanQSContainer
+adb exec-out screencap -p >v8/shade.png
+adb shell 'input swipe 541 2100 541 240 460;sleep 1.3'
+dismiss
+focus AccountSetupType
+adb shell 'input keyevent HOME;sleep 3'
+focus smt_launcher
+adb exec-out screencap -p >v8/return.png
+adb shell 'input tap 1071 1168;sleep 1.5'
+adb exec-out screencap -p >v8/edgeopen.png
+adb shell 'input tap 1001 2136;sleep 1.4'
+focus smt_launcher
+adb exec-out screencap -p >v8/end.png
+wait "$r"
+adb pull /sdcard/R2Mail8.mp4 v8/demo.mp4

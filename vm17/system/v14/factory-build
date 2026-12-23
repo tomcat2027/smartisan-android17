@@ -1,0 +1,7 @@
+set -eu
+mkdir -p v14/factory
+cp v13/factory/*.smali v14/factory/
+python3 v14/port.py
+java -XX:ActiveProcessorCount=2 -Xmx512m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v14/factory -o v14/classes5.next
+test -s v14/classes5.next
+mv v14/classes5.next v14/classes5.dex

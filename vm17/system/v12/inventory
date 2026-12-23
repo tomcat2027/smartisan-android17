@@ -1,0 +1,9 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+mkdir -p v12/boot
+adb shell 'echo "$BOOTCLASSPATH"' |tr -d '\r' >v12/bootpath
+tr ':' '\n' <v12/bootpath |while read -r f;do
+ test -s "v12/boot/${f##*/}" || adb pull "$f" "v12/boot/${f##*/}"
+done

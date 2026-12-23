@@ -1,0 +1,7 @@
+set -e
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ];do sleep 2;done
+adb emu avd name|grep -q R2OS
+adb shell 'getprop ro.boot.audio.tinyalsa.simulate_input;pm path com.android.systemui;pidof com.android.systemui;pm list staged-sessions|head -6;getprop ro.build.fingerprint'
+sleep 3
+bash v3/unlock

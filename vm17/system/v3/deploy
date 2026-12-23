@@ -1,0 +1,8 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+test "$(adb shell getprop ro.build.version.sdk |tr -d '\r')" = 37
+bash v3/build
+adb install --staged -r --no-incremental v3/ui.apk
+adb shell sync
+echo '已暂存 SystemUI 更新。执行 adb reboot，等待启动完成后再关闭模拟器。'

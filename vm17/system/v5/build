@@ -1,0 +1,19 @@
+set -eu
+test -f v5/classes.dex
+mkdir -p v5/bin v5/d8 v5/assets/r2
+lib=../../android-37.0/android.jar
+python3 v4/panelgen.py
+python3 v4/style.py
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/sm_keyboard_[0-9]*png' -d v5/assets/r2
+unzip -joq com.android.systemui.apk 'res/drawable-xxhdpi-v4/statusbar_expand*' 'res/drawable-xxhdpi-v4/noti_*' 'res/drawable-400dpi-v4/qs_panel*' -d v5/assets/r2
+javac --release 11 -cp "$lib" -d v5/bin v5/Grid.java v4/Visual.java v4/Panel.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v5/bin --output v5/d8 v5/bin/r2/*.class
+cp v5/d8/classes.dex v5/classes4.dex
+java -cp '../*' org.jf.smali.Main a --api 35 v4/qs -o v5/classes5.dex
+cp kit/assets/{brightness_icon,qs_toggle_*,smartisan_qs_*}.png v5/assets/r2/
+cp Sys17.apk v5/uns.apk
+(cd v5;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v5/uns.apk v5/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v5/ui.apk v5/al.apk
+apksigner verify --print-certs v5/ui.apk |head -2
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v5/ui.apk "$f"|cmp - "v5/$f";done

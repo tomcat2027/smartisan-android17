@@ -1,0 +1,15 @@
+set -eu
+mkdir -p v10/bin v10/d8 v10/assets/r2
+cp -R v9/assets/r2/ v10/assets/r2/
+cp v10/art/*.png v10/assets/r2/
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v10/bin v10/Appearance.java v10/Grid.java v10/Overview.java v10/TaskMotion.java v10/Controls.java v9/Visual.java v8/FactoryPower.java v9/FactorySignals.java v9/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+mv v10/bin/r2/TaskMotion.class v10/TaskMotion.class
+d8 --min-api 35 --lib "$lib" --classpath v10/bin --output v10/d8 v10/bin/r2/*.class
+cp v10/d8/classes.dex v10/classes4.dex
+cp Sys17.apk v10/uns.apk
+(cd v10;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v10/uns.apk v10/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v10/ui.apk v10/al.apk
+apksigner verify v10/ui.apk
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v10/ui.apk "$f"|cmp - "v10/$f";done

@@ -1,0 +1,7 @@
+set -eu
+javac -cp '../*' v12/Index.java
+scan(){ nice -n 12 java -Xmx700m -XX:ActiveProcessorCount=2 -cp 'v12:../*' Index "$@"; }
+scan source com.android.systemui.apk >v12/r2.tsv
+scan host v11/ui.apk >v12/host.tsv
+scan platform v12/boot/*.jar >v12/platform.tsv
+scan vendor ../framework.jar ../smartisanos.jar ../smartisan-framework-tnt.jar >v12/vendor.tsv

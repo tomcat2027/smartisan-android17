@@ -1,0 +1,11 @@
+set -eu
+sed 's/public class Index/public class TrayIndex/;s@!id.startsWith("Lcom/android/systemui/")@!id.startsWith("Lr2/") \&\& !id.endsWith("AutoHideControllerImpl;") \&\& !id.endsWith("LightBarControllerImpl;")@' v12/Index.java >v15/TrayIndex.java
+javac -cp '../*' v15/TrayIndex.java
+java -Xmx512m -XX:ActiveProcessorCount=2 -cp 'v15:../*' TrayIndex source v15/ui.apk|awk -F'\t' '$1=="R" && $2~/(Tray|NotificationGroupManager|LightBarControllerImpl|AutoHideControllerImpl|Panel;->notices)/' >v15/edges.tsv
+python3 - <<'PY'
+from pathlib import Path
+edges=[x.strip().split('\t') for x in Path('v15/edges.tsv').read_text().splitlines()]
+for a,b in [('Panel;->notices','Tray$Groups;->visible'),('Tray$Groups;-><init>','NotificationGroupManager_Factory;->create'),('Tray$Groups;-><init>','NotificationGroupManager;->onEntryAdded'),('Tray$Groups;->toggle','NotificationGroupManager;->toggleGroupExpansion'),('AutoHideControllerImpl;->touchAutoHide','->scheduleAutoHide'),('AutoHideControllerImpl;->checkUserAutoHide','->userAutoHide'),('AutoHideControllerImpl;->scheduleAutoHide','->getRecommendedTimeoutMillis'),('AutoHideControllerImpl;->userAutoHide','->getRecommendedTimeoutMillis'),('LightBarControllerImpl;->updateStatus','->isLight'),('LightBarControllerImpl;->updateStatus','->setIconsDark(')]:
+ assert any(a in x and b in y for _,x,y in edges),a
+ print('PASS',a,b)
+PY

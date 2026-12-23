@@ -1,0 +1,50 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+focus(){
+ for n in {1..16};do
+  if adb shell dumpsys window|grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .38
+ done
+ adb shell dumpsys window|grep mCurrentFocus
+ return 1
+}
+shot(){ adb exec-out screencap -p >"v9/$1.png"; }
+focus smt_launcher
+adb shell 'input keyevent 223;sleep 1.6;input keyevent 224;sleep 1.8'
+focus local.r2os.kit.Cover
+shot locked
+adb shell screenrecord --size 720x1560 --bit-rate 5000000 --time-limit 40 /sdcard/R2UI09.mp4 >v9/record.log 2>&1 &
+r=$!
+sleep 1.5
+adb shell 'input swipe 510 1600 510 1490 270;sleep .65;input swipe 510 1860 510 350 580;sleep 2'
+focus smt_launcher
+shot desktop
+adb shell 'input tap 135 625;sleep 2'
+focus com.smartisanos.calculator
+adb shell 'cmd notification post -t "坚果 R2" r2ui09 "通知中心滑动测试";sleep .85;input swipe 425 2 425 1640 600;sleep .9'
+focus SmartisanQSContainer
+shot notifications
+adb shell cmd notification list|grep r2ui09
+adb shell 'input swipe 225 373 990 373 490;sleep 1.2'
+if adb shell cmd notification list|grep r2ui09;then exit 2;fi
+echo "Test notification removed"
+shot remaining
+adb shell 'input tap 790 2105;sleep .9'
+focus SmartisanQSContainer
+shot switches
+adb shell 'input swipe 531 2120 531 1960 415;sleep 1'
+focus SmartisanQSContainer
+adb shell 'input swipe 531 2120 531 230 570;sleep 1'
+focus com.smartisanos.calculator
+adb shell 'input keyevent HOME;sleep 2.6;input swipe 883 3 883 1700 590;sleep 1'
+focus SmartisanQSContainer
+shot right
+adb shell 'input swipe 160 1360 976 1360 490;sleep 1.1'
+shot left
+adb shell 'input swipe 530 2120 530 230 570;sleep 1.4'
+focus smt_launcher
+shot end
+wait "$r"
+adb pull /sdcard/R2UI09.mp4 v9/demo.mp4

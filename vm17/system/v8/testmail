@@ -1,0 +1,12 @@
+set -eu
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'am force-stop com.android.email;am start -W -n com.android.email/.activity.Welcome;sleep 4'
+adb shell dumpsys window |grep mCurrentFocus|grep AccountSettingPreset
+adb exec-out screencap -p >v8/mail.png
+adb shell 'input tap 542 1882;sleep 1.6'
+adb shell dumpsys window|grep mCurrentFocus|grep AccountSetupBasics
+adb exec-out screencap -p >v8/fields.png
+adb shell 'input tap 160 887;sleep 1.6'
+adb shell dumpsys window|grep mCurrentFocus|grep AccountSetupType
+adb exec-out screencap -p >v8/protocol.png
+adb shell input keyevent HOME

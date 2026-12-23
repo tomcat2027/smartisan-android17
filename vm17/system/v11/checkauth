@@ -1,0 +1,21 @@
+set -eu
+for apk in first ui;do
+ unzip -p "v11/$apk.apk" classes4.dex >"v11/$apk-auth.dex"
+ java -cp '../*' org.jf.baksmali.Main d -j 2 "v11/$apk-auth.dex" -o "v11/$apk-auth"
+done
+python3 - <<'PY'
+from pathlib import Path
+import re
+old=Path('v11/first-auth/r2')
+for pat in ['Appearance','Grid','PinArt','Visual']:
+ files=list(old.glob(pat+'*.smali'))
+ assert files
+ for f in files:
+  current=Path('v11/ui-auth/r2')/f.name
+  assert f.read_bytes()==current.read_bytes(),f
+ print(pat,len(files),'unchanged')
+PY
+for dex in classes.dex classes2.dex classes5.dex;do
+ cmp <(unzip -p v11/first.apk "$dex") <(unzip -p v11/ui.apk "$dex")
+ echo "$dex unchanged"
+done

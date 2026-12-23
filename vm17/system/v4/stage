@@ -1,0 +1,19 @@
+set -eu
+case "$ANDROID_SERIAL" in
+emulator-5584) avd=R2OS;;
+emulator-5586) avd=R2Auth;;
+*) exit 1;;
+esac
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = "$avd"
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+apksigner verify v4/ui.apk
+adb install --staged --no-incremental -r v4/ui.apk
+adb shell sync
+adb reboot
+sleep 4
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ];do sleep 2;done
+adb shell 'getprop ro.build.fingerprint;pm list staged-sessions|head -6;pidof com.android.systemui'
+file=$(adb shell pm path com.android.systemui |head -1 |cut -c9- |tr -d '\r')
+sha=$(shasum -a 256 v4/ui.apk|awk '{print $1}')
+adb shell sha256sum "$file"|grep "$sha"

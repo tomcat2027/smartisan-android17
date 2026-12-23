@@ -1,0 +1,21 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5586
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2Auth
+test "$(adb shell getprop sys.boot_completed |tr -d '\r')" = 1
+case "$1" in
+show)
+ adb shell 'input keyevent 224;sleep .8;input swipe 540 1845 542 270 470;sleep 1.1'
+ adb exec-out screencap -p >"v4/$2.png"
+ adb shell 'dumpsys window|grep mCurrentFocus;dumpsys activity service com.android.systemui/.SystemUIService |grep -E "NumPadKey|PinBouncer|KeyguardPINView|AndroidComposeView" |head -7'|cut -c1-128
+ ;;
+set)
+ umask 077
+ test ! -e v4/testcode
+ python3 -c 'import secrets;print(secrets.randbelow(900000)+100000)' >v4/testcode
+ adb shell locksettings set-pin "$(cat v4/testcode)" >/dev/null
+ adb shell 'input keyevent 223;sleep 2'
+ ;;
+clear)
+ adb shell locksettings clear --old "$(cat v4/testcode)" >/dev/null && rm v4/testcode
+ ;;
+esac

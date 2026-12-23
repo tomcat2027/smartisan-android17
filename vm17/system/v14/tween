@@ -1,0 +1,9 @@
+set -eu
+types=$(awk -F'\t' '$1=="C" && $2~/^Lsmartisanos\/view\/animation\/TweenInterpolator/{print $2}' v12/vendor.tsv|paste -sd, -)
+for jar in ../smartisanos.jar ../framework.jar;do
+ for entry in $(unzip -Z1 "$jar"|grep '^classes[0-9]*\.dex$');do
+ unzip -p "$jar" "$entry" >v14/tween.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v14/tween.dex --classes "$types" -o v14/orig
+ done
+done
+test "$(find v14/orig/smartisanos -name 'Tween*.smali'|wc -l)" -eq 24

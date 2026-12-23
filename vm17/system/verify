@@ -1,0 +1,16 @@
+#!/bin/bash
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name |grep -q R2OS
+adb shell 'getprop ro.build.fingerprint;wm size;wm density;cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME;cmd overlay list|grep r2os;pm list packages -s|grep -E "r2os|filemanagerservice";settings get secure sysui_qs_tiles;settings get secure screensaver_components;locksettings get-disabled;cmd role get-role-holders android.app.role.DIALER;cmd role get-role-holders android.app.role.SMS'
+for t in android:anim/activity_open_enter android:anim/task_open_enter android:dimen/status_bar_height_portrait com.android.systemui:dimen/notification_corner_radius com.android.systemui:dimen/common_tile_default_tile_height com.android.systemui:drawable/stat_sys_alarm;do echo "$t";adb shell cmd overlay lookup --verbose "${t%:*}" "$t"|tail -3;done
+for pair in 'desktop com.smartisanos.launcher' 'ext com.smartisanos.expandservice' 'camera com.r2smart.camera2' 'files com.smartisanos.filemanager' 'settings com.r2smart.settings' 'provider com.smartisanos.filemanagerservice' 'kit local.r2os.kit' 'foundation local.r2os.foundation' 'shade local.r2os.shade';do
+ set -- $pair
+ path=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ test -n "$path"
+ sha=$(shasum -a 256 "$1.apk"|awk '{print $1}')
+ test "$(adb shell sha256sum "$path"|awk '{print $1}')" = "$sha"
+ apksigner verify "$1.apk"
+ echo "$2 $sha"
+done
+adb shell 'cmd overlay lookup --verbose com.android.systemui com.android.systemui:drawable/stat_sys_ringer_vibrate;pm list packages -s |grep expandservice;dumpsys activity services local.r2os.kit |grep Center|head -2'

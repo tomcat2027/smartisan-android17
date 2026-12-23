@@ -1,0 +1,11 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5586
+test "$(adb shell getprop ro.boot.qemu.avd_name |tr -d '\r')" = R2Auth
+test -s v4/testcode
+adb shell 'input keyevent 224;sleep .75;input swipe 540 1822 540 245 490;sleep 1.4'
+adb shell 'dumpsys activity service com.android.systemui/.SystemUIService|grep -E "mBouncerShowing=true|NumPadKey\{|KeyguardPINView\{" |head -12' |grep -E 'mBouncerShowing|app:id'
+adb logcat -d -s R2Visual|grep 'drawing factory'
+adb shell 'dumpsys activity service com.android.systemui/.SystemUIService'|grep -q 'mBouncerShowing=true'
+adb shell input text "$(cat v4/testcode)"
+adb shell 'input keyevent ENTER;sleep 5;dumpsys window|grep -E "mCurrentFocus|mDreamingLockscreen";pidof com.android.systemui'
+adb shell 'dumpsys activity service com.android.systemui/.SystemUIService |grep mBouncerShowing=|head -1;cmd user is-user-unlocked 0'

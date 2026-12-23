@@ -1,0 +1,15 @@
+set -eu
+bash v11/decode
+mkdir -p v11/factory
+cp v10/factory/*.smali v11/factory/
+python3 - <<'PY'
+from pathlib import Path
+for p in Path('v11/orig/com/android/systemui/statusbar/policy').glob('*.smali'):
+ if 'Brightness' in p.name:continue
+ s=p.read_text().replace('Lcom/android/systemui/statusbar/policy/', 'Lr2/nativeui/')
+ # Android 17 extends the network listener with new callbacks. Use its default adapter.
+ s=s.replace('Landroid/net/INetworkPolicyListener$Stub;', 'Landroid/net/NetworkPolicyManager$Listener;')
+ (Path('v11/factory')/p.name).write_text(s)
+PY
+java -XX:ActiveProcessorCount=2 -Xmx600m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v11/factory -o v11/classes5.dex
+cp v10/{classes,classes2}.dex v11/

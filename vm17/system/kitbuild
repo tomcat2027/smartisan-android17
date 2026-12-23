@@ -1,0 +1,38 @@
+set -e
+mkdir -p kit/{assets,bin,res/drawable-400dpi}
+unzip -joq com.smartisanos.wallpapers.apk 'res/drawable-xxhdpi-v4/three_horse.jpg'
+unzip -joq com.android.systemui.apk 'res/drawable-400dpi-v4/qs_toggle*png' 'res/drawable-400dpi-v4/smartisan_qs_*png' 'res/drawable-400dpi-v4/brightness_icon.png' -d kit/assets
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/camera_icon.png' 'res/drawable-400dpi-v4/calculator_icon.png' -d kit/assets
+cp three_horse.jpg kit/assets/lock.jpg
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-xxhdpi-v4/clock_02_*.png' -d kit/assets
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/calculator_icon.png' 'res/drawable-400dpi-v4/recorder_icon.png' -d kit/res/drawable-400dpi
+cat >kit/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.r2os.kit">
+<uses-sdk android:minSdkVersion="34" android:targetSdkVersion="37"/>
+<uses-permission android:name="android.permission.SET_WALLPAPER"/>
+<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+<uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+<uses-permission android:name="com.smartisanos.expandservice.launcher.ACCESS_CALL_METHOD"/>
+<uses-permission android:name="smartisanos.expandservice.user_config"/>
+<uses-permission android:name="com.smartisanos.permission.CALL_SETTINGS"/>
+<queries><package android:name="com.smartisanos.wallpapers"/><package android:name="com.smartisanos.wallpaperprovider"/><provider android:authorities="com.smartisanos.expandservice.launcher;com.smartisanos.expandservice.userconfig"/></queries>
+<application android:label="锤子系统组件" android:allowBackup="false">
+<activity android:name=".SystemKit" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="true" android:permission="android.permission.SET_WALLPAPER"/>
+<service android:name=".SystemKit$Clock" android:exported="true" android:label="锤子滚轮时钟" android:permission="android.permission.BIND_DREAM_SERVICE"><intent-filter><action android:name="android.service.dreams.DreamService"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></service>
+<service android:name=".SystemKit$Calc" android:exported="true" android:label="计算器" android:icon="@drawable/calculator_icon" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".SystemKit$Recorder" android:exported="true" android:label="录音机" android:icon="@drawable/recorder_icon" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<activity android:name=".Center" android:taskAffinity="local.r2os.center" android:excludeFromRecents="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:exported="true"/>
+<activity android:name=".Cover" android:taskAffinity="local.r2os.cover" android:excludeFromRecents="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.NoActionBar" android:exported="true"/>
+<service android:name=".Center$Feed" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true" android:label="锤子通知中心"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+<service android:name=".Center$Tile" android:exported="true" android:label="通知中心" android:icon="@android:drawable/ic_dialog_info" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+<service android:name=".SystemKit$Today" android:exported="true" android:label="日历" android:icon="@android:drawable/ic_menu_today" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+</application></manifest>
+XML
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d kit/bin SystemKit.java Center.java Cover.java
+d8 --min-api 34 --lib "$lib" --output kit/bin kit/bin/local/r2os/kit/*.class
+aapt2 compile --dir kit/res -o kit/res.zip
+aapt2 link -I fw17.apk --manifest kit/AndroidManifest.xml -A kit/assets -o kit.tmp.apk kit/res.zip
+zip -qj kit.tmp.apk kit/bin/classes.dex
+cp kit.tmp.apk kit.unsigned
+python3 -c "from overlay import sign;sign('kit')"

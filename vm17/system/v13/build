@@ -1,0 +1,17 @@
+set -eu
+bash v13/cert
+mkdir -p v13/{bin,d8,stub,assets/r2}
+cp -R v12/assets/r2/ v13/assets/r2/
+lib=../../android-37.0/android.jar
+sed 's/WindowMotion.init(c);/WindowMotion.init(c);PlatformServices.start(c);/' v12/FrameworkBridge.java >v13/FrameworkBridge.java
+sed 's/slider.setProgress(read("screen_brightness"))/slider.setProgress(PlatformServices.brightness(this,read("screen_brightness")))/;s/  header();/  if(inset==0\&\&BarState.isFullscreen(0))root.setBackgroundColor(0xffc8c8c8);header();/' v12/Panel.java >v13/Panel.java
+javac --release 11 -cp "$lib" -d v13/stub v12/SystemUiDecoration.java v12/UIHandler.java v13/Registration.java v13/BarState.java v10/TaskMotion.java
+javac --release 11 -cp "$lib:v13/stub" -d v13/bin v13/FrameworkBridge.java v12/WindowMotion.java v13/BarState.java v13/PlatformServices.java v13/SmsCertificate.java v11/Appearance.java v11/Grid.java v11/Overview.java v11/Controls.java v9/Visual.java v12/FactoryPower.java v11/FactorySignals.java v11/Policy.java v13/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v13/bin --classpath v13/stub --output v13/d8 v13/bin/r2/*.class
+cp v13/d8/classes.dex v13/classes4.dex
+cp Sys17.apk v13/uns.apk
+(cd v13;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v13/uns.apk v13/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v13/ui.apk v13/al.apk
+apksigner verify v13/ui.apk
+for f in classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;do unzip -p v13/ui.apk "$f"|cmp - "v13/$f";done

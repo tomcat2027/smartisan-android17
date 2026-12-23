@@ -1,0 +1,6 @@
+. v17/tools
+adb shell 'dumpsys window|grep mCurrentFocus'|grep SmartisanQSContainer
+adb shell 'input swipe 260 546 1050 546 350;sleep .9'
+snap swipe
+adb shell cmd statusbar collapse
+send 5

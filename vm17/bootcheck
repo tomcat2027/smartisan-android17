@@ -1,0 +1,12 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5578
+adb shell input keyevent HOME
+adb reboot
+sleep 2
+adb wait-for-device
+until test "$(adb shell getprop sys.boot_completed |tr -d '\r')" = 1;do sleep 2;done
+sleep 19
+adb shell 'getprop ro.build.version.release;getprop ro.build.version.sdk;cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME;dumpsys window|grep mCurrentFocus;pidof com.smartisanos.sidebar;cmd role get-role-holders android.app.role.DIALER;cmd role get-role-holders android.app.role.SMS'
+adb exec-out screencap -p >bootfinal.png
+adb logcat -b crash -d >bootfinal.log
+grep -E 'Process:|Exception:|Error:' bootfinal.log |head -10|cut -c49-178

@@ -1,0 +1,26 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v6/provider v6/statusbin
+cat >v6/provider/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.keyguard">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+<permission android:name="com.smartisanos.keyguard.ACCESS_CALL" android:protectionLevel="signature"/>
+<uses-permission android:name="com.smartisanos.keyguard.ACCESS_CALL"/>
+<instrumentation android:name="local.r2os.Status" android:targetPackage="com.smartisanos.keyguard"/>
+<application android:label="锤子锁屏状态" android:allowBackup="false">
+<provider android:name=".KeyguardStatusProvider" android:authorities="com.smartisanos.keyguard.status.provider" android:permission="com.smartisanos.keyguard.ACCESS_CALL" android:exported="true"/>
+</application></manifest>
+XML
+python3 v6/status.py
+aapt2 link -I fw17.apk --manifest v6/provider/AndroidManifest.xml -o v6/status.unsigned
+java -cp '../*' org.jf.smali.Main a --api 30 v6/provider -o v6/provider/classes.dex
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v6/statusbin v6/Status.java
+d8 --min-api 30 --lib "$lib" --output v6/statusbin v6/statusbin/local/r2os/Status.class
+mv v6/statusbin/classes.dex v6/provider/classes2.dex
+zip -qj v6/status.unsigned v6/provider/classes*.dex
+python3 -c "from overlay import sign;sign('v6/status')"
+adb install --no-incremental -r v6/status.apk
+adb shell am instrument -w com.smartisanos.keyguard/local.r2os.Status

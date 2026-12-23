@@ -1,0 +1,4 @@
+set -e
+bash v4/wallbuild
+adb shell 'am start -n local.r2os.kit/.SystemKit;sleep 2'
+adb logcat -d -s R2Walls R2Wallpaper|grep -E ' I R2|Exception:'|tail -5

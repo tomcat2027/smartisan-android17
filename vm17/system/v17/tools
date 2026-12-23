@@ -1,0 +1,12 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+pkg=local.r2os.row17
+send(){
+ adb shell am broadcast --include-stopped-packages -n "$pkg/.Check" --ei step "$1" |tail -1
+}
+snap(){
+ adb exec-out screencap -p >v17/"$1".png
+ sips -Z 520 v17/"$1".png --out v17/"$1"-small.png >/dev/null
+}

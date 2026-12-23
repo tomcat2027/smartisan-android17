@@ -1,0 +1,17 @@
+set -eu
+mkdir -p v7/bin v7/d8 v7/assets/r2
+cp -R v6/assets/r2/ v7/assets/r2/
+cp v6/classes2.dex v6/classes5.dex v7/
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/keyguard_lock_pattern_view_background.png' 'res/drawable-400dpi-v4/password_input_bg.9.png' 'res/drawable-xxhdpi-v4/face_loop_*.png' -d v7/assets/r2
+unzip -joq com.android.systemui.apk 'res/drawable-nodpi-v4/fingerprint_icon.png' -d v7/assets/r2
+lib=../../android-37.0/android.jar
+sed "s/p.setFitInsetsTypes(0);/p.setFitInsetsTypes(WindowInsets.Type.navigationBars());p.setFitInsetsIgnoringVisibility(true);/" v6/Panel.java >v7/Panel.java
+javac --release 11 -cp "$lib" -d v7/bin v7/Appearance.java v6/Grid.java v4/Visual.java v7/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v7/bin --output v7/d8 v7/bin/r2/*.class
+cp v7/d8/classes.dex v7/classes4.dex
+cp Sys17.apk v7/uns.apk
+(cd v7;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v7/uns.apk v7/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v7/ui.apk v7/al.apk
+apksigner verify v7/ui.apk
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v7/ui.apk "$f"|cmp - "v7/$f";done

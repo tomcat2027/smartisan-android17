@@ -1,0 +1,27 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+mkdir -p bin
+javac --release 11 -cp ../../android-37.0/android.jar -d bin Preview.java Capture.java
+d8 --min-api 30 --lib ../../android-37.0/android.jar --output bin bin/port/*.class
+if ! test -d cam;then cp -cR ../apps/camera cam;fi
+python3 - <<'PY'
+from pathlib import Path
+import re
+for file,pat,r in [('android/camera2/mvp/ui/widget/SMTSurfaceView',r'(^\.method public surfaceCreated\(Landroid/view/SurfaceHolder;\)V\n    .registers 4)',r'\1\n    invoke-static {p0}, Lport/Preview;->bind(Landroid/view/SurfaceView;)V'),('smartisanos/glutil/engine/EglPipelineEngine',r'(^\.method public updateFrame\(Landroid/media/Image;\)V).*?^\.end method',r'\1\n    .locals 0\n    invoke-static {p1}, Lport/Preview;->frame(Landroid/media/Image;)V\n    return-void\n.end method')]:
+ p=Path('cam/com/'+file+'.smali')
+ s=Path('../apps/camera/com/'+file+'.smali').read_text()
+ s,n=re.subn(pat,r,s,flags=re.M|re.S)
+ assert n==1
+ p.write_text(s)
+PY
+python3 camfix.py
+java -cp '../*' org.jf.smali.Main a --api 30 cam -o classes.dex 2>cam.err
+if test -s cam.err;then head cam.err;exit 1;fi
+cp ../apps/camera.apk cam.raw.apk
+zip -qd cam.raw.apk 'META-INF/*' || true
+cp bin/classes.dex classes7.dex
+zip -q cam.raw.apk classes.dex classes7.dex
+python3 -c "from overlay import sign;import shutil;shutil.copy('cam.raw.apk','camera.unsigned');sign('camera')"
+adb install -r --no-incremental camera.apk
+adb shell am start -n com.r2smart.camera2/com.android.camera.CameraLauncher

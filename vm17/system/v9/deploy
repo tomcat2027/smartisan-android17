@@ -1,0 +1,24 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+apksigner verify v9/foundation.apk
+apksigner verify v9/ui.apk
+path=/product/overlay/R2OSfoundation.apk
+old=$(shasum -a 256 foundation.apk|awk '{print $1}')
+new=$(shasum -a 256 v9/foundation.apk|awk '{print $1}')
+if ! adb shell sha256sum "$path"|grep "$new";then
+ adb shell sha256sum "$path"|grep "$old"
+ adb root
+ trap 'adb unroot || true' EXIT
+ adb wait-for-device
+ adb remount >v9/mount.log 2>&1
+ grep -q 'Remount succeeded' v9/mount.log
+ adb push v9/foundation.apk "$path.next"
+ adb shell "chmod 644 $path.next && restorecon $path.next && sha256sum $path.next"|grep "$new"
+ adb shell "mv $path.next $path && restorecon $path && sync"
+ adb unroot
+ trap - EXIT
+ adb wait-for-device
+fi
+bash v9/stage

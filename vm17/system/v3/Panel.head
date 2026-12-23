@@ -1,0 +1,124 @@
+package r2;
+import android.app.*;
+import android.content.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import android.provider.Settings;
+import android.service.notification.*;
+import android.net.wifi.WifiManager;
+import android.location.LocationManager;
+import android.media.AudioManager;
+import java.util.*;
+import java.io.*;
+import com.android.systemui.qs.SmartisanQSContainer;
+public class Panel extends ContextThemeWrapper {
+ static final Handler main=new Handler(Looper.getMainLooper());
+ static final String TAG="R2SystemUI";
+ static volatile NotificationListenerService service;
+ static Panel active;
+ static boolean registered;
+ static java.lang.ref.WeakReference<View> top=new java.lang.ref.WeakReference<>(null);
+ public static void transientBar(int display,int types,boolean gesture){
+  android.util.Log.d(TAG,"transient "+display+" types="+types+" gesture="+gesture);
+  if(display!=0||!gesture||(types&WindowInsets.Type.statusBars())==0)return;
+  main.post(()->{
+   View bar=top.get();
+   if(bar==null||active!=null)return;
+   Context c=bar.getContext();
+   if(c.getSystemService(KeyguardManager.class).isKeyguardLocked()||!c.getSystemService(PowerManager.class).isInteractive()||Settings.Secure.getInt(c.getContentResolver(),"user_setup_complete",0)==0)return;
+   try{new Panel(c,false);}catch(Throwable e){android.util.Log.w(TAG,"fullscreen",e);}
+  });
+ }
+ static float firstX,firstY;
+ static boolean shown,tracking;
+ final Grid root;
+ final SmartisanQSContainer window;
+ final WindowManager wm;
+ boolean qs;
+ int ink=0xff666666,blue=0xff388aff;
+ HashMap<String,Drawable.ConstantState> cache=new HashMap<>();
+ static void close(){if(active!=null)active.finish();}
+ public static void listener(NotificationListenerService s){
+  service=s;
+  main.post(()->{if(active!=null&&!active.qs)active.refresh();});
+ }
+ public static void bind(View bar){
+  top=new java.lang.ref.WeakReference<>(bar);if(registered)return;
+  Context c=bar.getContext();
+  try{
+   IntentFilter f=new IntentFilter(Intent.ACTION_SCREEN_OFF);
+   f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+   f.addAction(Intent.ACTION_SCREEN_ON);
+   c.registerReceiver(new BroadcastReceiver(){
+    public void onReceive(Context ctx,Intent intent){
+     close();
+     if(!Intent.ACTION_SCREEN_OFF.equals(intent.getAction()))return;
+     KeyguardManager k=ctx.getSystemService(KeyguardManager.class);
+     if(k.isDeviceSecure()||Settings.Secure.getInt(ctx.getContentResolver(),"user_setup_complete",0)==0)return;
+     try{
+      Intent cover=new Intent().setClassName("local.r2os.kit","local.r2os.kit.Cover").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS|Intent.FLAG_ACTIVITY_NO_ANIMATION);
+      ctx.startActivity(cover);android.util.Log.i(TAG,"screen off -> Cover");
+     }catch(RuntimeException e){android.util.Log.w(TAG,"cover",e);}
+    }
+   },f,Context.RECEIVER_NOT_EXPORTED);
+   registered=true;
+   android.util.Log.i(TAG,"status bar attached");
+  }catch(Exception e){android.util.Log.w(TAG,"initialization",e);}
+ }
+ public static boolean pull(View bar,MotionEvent ev){
+  try{
+   Context c=bar.getContext();int action=ev.getActionMasked();
+   if(action==0){
+    shown=false;tracking=false;
+    if(c.getSystemService(KeyguardManager.class).isKeyguardLocked()||Settings.Secure.getInt(c.getContentResolver(),"user_setup_complete",0)==0)return false;
+    firstX=ev.getRawX();firstY=ev.getRawY();tracking=true;
+   }
+   if(!tracking)return false;
+   if(action==1||action==3)tracking=false;
+   if(!shown&&action==2&&ev.getRawY()-firstY>ViewConfiguration.get(c).getScaledTouchSlop()*2){
+    shown=true;
+    if(active==null)new Panel(c,firstX>bar.getWidth()*.68f);
+   }
+   return true;
+  }catch(Throwable e){android.util.Log.e(TAG,"pull",e);tracking=false;return false;}
+ }
+ public static class Grid extends FrameLayout{
+  Panel host;
+  public Grid(Panel ctx){super(ctx);host=ctx;}
+  public void setExpanded(boolean b){setActivated(b);}
+  public void setListening(boolean b){setEnabled(b);}
+  protected void onMeasure(int w,int h){
+   super.onMeasure(w,MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(h),MeasureSpec.EXACTLY));
+  }
+  public boolean dispatchTouchEvent(MotionEvent ev){return host.gesture(ev)||super.dispatchTouchEvent(ev);}
+  public boolean dispatchKeyEvent(KeyEvent ev){
+   if(ev.getKeyCode()==KeyEvent.KEYCODE_BACK){if(ev.getAction()==1)host.finish();return true;}
+   return super.dispatchKeyEvent(ev);
+  }
+ }
+ Panel(Context ctx,boolean right){
+  super(ctx,android.R.style.Theme_Material_Light_NoActionBar);
+  qs=right;wm=ctx.getSystemService(WindowManager.class);
+  window=new SmartisanQSContainer(this,null);root=new Grid(this);
+  root.setId(0xa317);root.setBackgroundColor(0xffc8c8c8);
+  window.addView(root,-1,-1);window.onFinishInflate();window.setListening(true);
+  root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(r!=or||b!=ob)refresh();});
+  WindowManager.LayoutParams p=new WindowManager.LayoutParams(-1,-1,2017,WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN|WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,PixelFormat.TRANSLUCENT);
+  p.setTitle("SmartisanQSContainer");p.setFitInsetsTypes(0);
+  p.layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+  p.gravity=Gravity.TOP|Gravity.START;
+  wm.addView(window,p);active=this;
+  window.post(()->{if(active==this&&window.findOnBackInvokedDispatcher()!=null)window.findOnBackInvokedDispatcher().registerOnBackInvokedCallback(0,this::finish);});
+  window.setTranslationY(-getResources().getDisplayMetrics().heightPixels*.52f);
+  window.animate().translationY(0).setDuration(210).start();
+  android.util.Log.i(TAG,"SmartisanQSContainer shown qs="+right+" listener="+(service!=null));
+ }
+ void refresh(){try{render();}catch(RuntimeException e){android.util.Log.e(TAG,"render",e);finish();}}
+ public void startActivity(Intent i){finish();super.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+ void finish(){
+  if(active!=this)return;active=null;
+  try{window.setListening(false);wm.removeViewImmediate(window);}catch(Exception e){android.util.Log.w(TAG,"close",e);}
+ }

@@ -1,0 +1,21 @@
+#!/bin/bash
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+adb root
+adb wait-for-device
+adb remount >sysmount.log 2>&1
+grep -q 'Remount succeeded' sysmount.log || { tail -6 sysmount.log;exit 1; }
+adb shell 'mkdir -p /product/overlay /product/media /product/app/R2OSKit /product/app/R2OSFileRecord /product/app/R2OSExt'
+adb push ext.apk /product/app/R2OSExt/R2OSExt.apk
+adb push kit.apk /product/app/R2OSKit/R2OSKit.apk
+adb push provider.apk /product/app/R2OSFileRecord/R2OSFileRecord.apk
+adb push bootanimation.zip /product/media/bootanimation.zip
+for a in foundation shade;do adb push "$a.apk" "/product/overlay/R2OS$a.apk";done
+adb shell 'chmod 644 /product/app/R2OS*/*.apk /product/media/bootanimation.zip /product/overlay/R2OS*.apk;restorecon -R /product/app/R2OSExt /product/app/R2OSKit /product/app/R2OSFileRecord /product/media/bootanimation.zip /product/overlay/R2OS*.apk;sync'
+adb reboot
+sleep 3
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ];do sleep 3;done
+sleep 7
+adb shell 'cmd overlay list|grep r2os;pm list packages -s|grep -E "r2os|filemanagerservice";settings get secure sysui_qs_tiles'

@@ -1,0 +1,5 @@
+. v17/tools
+f=$(adb shell pm path "$pkg"|head -1|cut -c9-|tr -d '\r')
+adb shell sha256sum "$f"|grep "$(shasum -a 256 v17/probe/signed.apk|awk '{print $1}')"
+adb uninstall "$pkg"
+if adb shell pm path "$pkg"|grep -q '^package:';then exit 1;fi

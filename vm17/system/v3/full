@@ -1,0 +1,7 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+adb shell 'am start -W -a android.intent.action.VIEW -d content://media/external/images/media/63 -t image/jpeg -p com.r2smart.gallery3d;sleep 3;dumpsys window|grep mCurrentFocus;input swipe 447 2 449 1707 521;sleep 1;dumpsys window|grep mCurrentFocus'
+adb logcat -d -s R2SystemUI|tail -8
+adb exec-out screencap -p >v3/gal2.png
+adb shell 'input swipe 530 2216 530 510 480;sleep .5;input keyevent HOME'

@@ -1,0 +1,11 @@
+set -eu
+t=/tmp/smartisan_flash
+mkdir -p v10/art v10/tones
+"$t/7zz" e -y -ov10 "$t/out/system.img" system/priv-app/RecentsPsp/RecentsPsp.apk system/priv-app/SoundPicker/SoundPicker.apk
+"$t/7zz" l "$t/out/system.img"|awk '/system\/media\/audio\/ringtones\/.*ogg$/{print $NF}' >v10/tones.list
+test "$(wc -l <v10/tones.list)" -eq 16
+"$t/7zz" e -y -ov10/tones "$t/out/system.img" @v10/tones.list
+unzip -joq v10/RecentsPsp.apk 'res/drawable-xxhdpi-v4/recents_clear_bt*.png' -d v10/art
+unzip -joq ../assets/r2.apk 'res/drawable-xxhdpi-v4/menu_dialog_button_*.png' 'res/drawable-xxhdpi-v4/menu_dialog_title_bar_bg.9.png' 'res/drawable-xxhdpi-v4/smartisan_power_menu_header_bg.png' -d v10/art
+unzip -joq com.android.systemui.apk 'res/drawable-400dpi-v4/ic_smartisan_volume_panel_*.png' 'res/drawable-xxhdpi-v4/smartisan_mini_vol_panel_*.png' -d v10/art
+unzip -joq com.smartisanos.keyguard.apk 'res/*/pin_input_text_bg.9.png' 'res/*/password_input_text_bg.9.png' -d v10/art

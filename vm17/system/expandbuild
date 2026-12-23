@@ -1,0 +1,28 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+mkdir -p ext
+cat >ext/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.expandservice">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<permission android:name="com.smartisanos.expandservice.launcher.ACCESS_CALL_METHOD" android:protectionLevel="signature"/>
+<permission android:name="smartisanos.expandservice.user_config" android:protectionLevel="signature"/>
+<permission android:name="smartisanos.permission.expandservice.app_config" android:protectionLevel="signature"/>
+<application android:name="local.r2os.Extensions" android:allowBackup="false" android:label="锤子桌面扩展服务">
+<provider android:name=".launcher.LauncherCallProvider" android:authorities="com.smartisanos.expandservice.launcher" android:permission="com.smartisanos.expandservice.launcher.ACCESS_CALL_METHOD" android:exported="true"/>
+<provider android:name=".userconfig.db.UserConfigProvider" android:authorities="com.smartisanos.expandservice.userconfig" android:permission="smartisanos.expandservice.user_config" android:exported="true"/>
+<provider android:name=".appconfig.db.AppConfigProvider" android:authorities="com.smartisanos.expandservice.appconfig" android:permission="smartisanos.permission.expandservice.app_config" android:exported="true"/>
+<provider android:name=".appconfig.ActionMappingProvider" android:authorities="com.smartisanos.expandservice.action_mapping" android:permission="smartisanos.permission.expandservice.app_config" android:exported="true"/>
+</application></manifest>
+XML
+unzip -oq expandService.apk 'assets/*' classes.dex -d ext
+aapt2 link -I fw17.apk -A ext/assets --manifest ext/AndroidManifest.xml -o ext.tmp.apk
+mkdir -p ext/bin
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d ext/bin Extensions.java
+d8 --min-api 30 --lib "$lib" --output ext/bin ext/bin/local/r2os/Extensions.class
+mv ext/bin/classes.dex ext/classes2.dex
+zip -qj ext.tmp.apk ext/classes.dex ext/classes2.dex
+cp ext.tmp.apk ext.unsigned
+python3 -c "from overlay import sign;sign('ext')"
+adb install -r --no-incremental ext.apk

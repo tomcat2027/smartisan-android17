@@ -1,0 +1,4 @@
+set -eu
+t=/tmp/smartisan_flash
+"$t/7zz" e -y -ov13 "$t/out/system.img" system/priv-app/SmsParser/SmsParser.apk
+unzip -p v13/SmsParser.apk classes.dex >v13/parser.dex

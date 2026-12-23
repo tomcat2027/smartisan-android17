@@ -1,0 +1,17 @@
+set -eu
+bash v13/cert
+mkdir -p v17/{bin,d8,stub,assets/r2}
+cp -R v12/assets/r2/ v17/assets/r2/
+lib=../../android-37.0/android.jar
+cp v16/{FrameworkBridge,BarState,PhoneStatusBar,Registration,NotificationGroupManager,NotificationGroupManager_Factory,Tray,Flow,Events}.java v17/
+python3 v17/row.py
+javac --release 11 -cp "$lib" -d v17/stub v12/SystemUiDecoration.java v12/UIHandler.java v17/PhoneStatusBar.java v17/Registration.java v17/BarState.java v10/TaskMotion.java
+javac --release 11 -cp "$lib:v17/stub" -d v17/bin v17/FrameworkBridge.java v12/WindowMotion.java v17/BarState.java v13/PlatformServices.java v13/SmsCertificate.java v11/Appearance.java v11/Grid.java v11/Overview.java v11/Controls.java v9/Visual.java v12/FactoryPower.java v11/FactorySignals.java v11/Policy.java v17/Port.java v17/ExpandableNotificationRow.java v17/Panel.java v17/Tray.java v17/Flow.java v17/Events.java v17/NotificationGroupManager*.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v17/bin --classpath v17/stub --output v17/d8 v17/bin/r2/*.class
+cp v17/d8/classes.dex v17/classes4.dex
+cp Sys17.apk v17/uns.apk
+(cd v17;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v17/uns.apk v17/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v17/ui.apk v17/al.apk
+apksigner verify v17/ui.apk
+for f in classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;do unzip -p v17/ui.apk "$f"|cmp - "v17/$f";done

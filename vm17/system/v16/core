@@ -1,0 +1,7 @@
+set -eu
+test -d v16/ui || cp -cR v15/ui v16/ui
+python3 v16/hooks.py
+java -XX:ActiveProcessorCount=2 -Xmx1650m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v16/ui -o v16/classes2.next
+test -s v16/classes2.next
+mv v16/classes2.next v16/classes2.dex
+cp v15/{classes,classes3}.dex v16/

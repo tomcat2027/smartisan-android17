@@ -1,0 +1,12 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+shot(){ adb exec-out screencap -p >"v11/$1.png";sips -Z 510 "v11/$1.png" --out "v11/$1-small.png" >/dev/null;adb shell dumpsys window|grep mCurrentFocus; }
+adb shell 'input keyevent 224;sleep 1;input swipe 510 1850 510 250 500;sleep 2;input keyevent HOME;sleep 2;input tap 135 625;sleep 2;dumpsys window|grep mCurrentFocus;input keyevent HOME;sleep 2.6;input keyevent 187;sleep 1.2'
+shot recent
+adb shell 'input keyevent BACK;sleep 1;cmd media_session volume --stream 3 --get|tail -1;input keyevent VOLUME_DOWN;sleep .68'
+shot volume
+adb shell 'cmd media_session volume --stream 3 --get|tail -1;input keyevent BACK;sleep .8;input keycombination -t 460 KEYCODE_POWER KEYCODE_VOLUME_UP;sleep 1.1'
+shot power
+adb shell 'input keyevent BACK;sleep .9;dumpsys window|grep mCurrentFocus'

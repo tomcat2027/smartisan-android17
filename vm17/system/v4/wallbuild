@@ -1,0 +1,30 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+mkdir -p v4/wall
+cat >v4/wall/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.wallpaperprovider">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<uses-permission android:name="com.smartisanos.permission.CALL_SETTINGS"/>
+<queries><package android:name="com.smartisanos.wallpapers"/></queries>
+<application android:name="local.r2os.LocalWalls" android:allowBackup="false" android:label="锤子壁纸服务">
+<provider android:name=".WallpaperProvider" android:authorities="com.smartisanos.wallpaperprovider" android:permission="com.smartisanos.permission.CALL_SETTINGS" android:exported="true" android:directBootAware="true"/>
+</application></manifest>
+XML
+aapt2 link -I fw17.apk --manifest v4/wall/AndroidManifest.xml -o v4/manifest.apk
+unzip -p v4/manifest.apk AndroidManifest.xml >v4/wall/AndroidManifest.xml
+unzip -p wp.apk classes.dex >v4/wp.dex
+java -cp '../*' org.jf.baksmali.Main d --api 30 v4/wp.dex -o v4/srcwp
+python3 v4/wallpatch.py
+java -cp '../*' org.jf.smali.Main a --api 30 v4/srcwp -o v4/wall/classes.dex
+mkdir -p v4/wall/bin
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v4/wall/bin v4/LocalWalls.java
+d8 --min-api 30 --lib "$lib" --output v4/wall/bin v4/wall/bin/local/r2os/LocalWalls.class
+mv v4/wall/bin/classes.dex v4/wall/classes2.dex
+cp wp.apk wallpaper.unsigned
+zip -qd wallpaper.unsigned 'META-INF/*' || true
+zip -qj wallpaper.unsigned v4/wall/classes.dex v4/wall/classes2.dex v4/wall/AndroidManifest.xml
+python3 -c "from overlay import sign;sign('wallpaper')"
+if ! adb shell pm path com.smartisanos.wallpapers |grep -q package:;then bash v4/artwork;fi
+adb install --no-incremental -r wallpaper.apk

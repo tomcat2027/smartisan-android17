@@ -1,0 +1,13 @@
+set -eu
+sed 's/public class Index/public class GraphIndex/;s/!id.startsWith("Lcom\/android\/systemui\/")/!id.startsWith("Lr2\/") \&\& !id.startsWith("Lsmartisanos\/view\/animation\/TweenInterpolator")/' v12/Index.java >v14/GraphIndex.java
+javac -cp '../*' v14/GraphIndex.java
+java -Xmx512m -XX:ActiveProcessorCount=2 -cp 'v14:../*' GraphIndex source v14/ui.apk |awk -F'\t' '$1=="R" && $2~/^L(r2\/(oem|di|BarState|nativeui\/Registration)|smartisanos\/view\/animation\/TweenInterpolator)/' >v14/edges.tsv
+python3 - <<'PY'
+from pathlib import Path
+s=Path('v14/edges.tsv').read_text()
+assert not any(x in s for x in ('BoostFramework;','SmtKeyCodeUtils','FingerPrintAction;'))
+for caller,target in [('BarState;->top','PhoneStatusBar;->topAppWindowChanged'),('PhoneStatusBar;->topAppWindowChanged','SysuiStatusBarStateController;->setFullscreenState'),('StatusBarStateControllerImpl;->setFullscreenState','StateListener;->onFullscreenStateChanged'),('DaggerSystemUIRootComponent;-><init>','StatusBarStateControllerImpl_Factory;->create'),('DaggerSystemUIRootComponent;-><init>','DoubleCheck;->provider'),('StatusBarStateControllerImpl;-><init>','Interpolators;->'),('Interpolators;-><clinit>','TweenInterpolator;-><init>')]:
+ assert any(caller in line.split('\t')[1] and target in line.split('\t')[2] for line in s.splitlines()),caller
+ print('PASS',caller,'->',target)
+print('No vendor fingerprint key or Qualcomm boost references in selected DEX edges')
+PY

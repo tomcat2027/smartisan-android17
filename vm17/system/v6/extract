@@ -1,0 +1,10 @@
+set -eu
+mkdir -p v6
+aapt2 dump resources com.android.systemui.apk >v6/res
+unzip -p com.android.systemui.apk classes10.dex >v6/ui10.dex
+unzip -p com.smartisanos.keyguard.apk classes.dex >v6/kgclasses.dex
+unzip -p com.smartisanos.keyguard.apk classes2.dex >v6/kgclasses2.dex
+for f in v6/kgclasses*.dex;do java -cp '../*' org.jf.baksmali.Main d "$f" --classes 'Lcom/smartisanos/keyguard/KeyguardStatusProvider;' -o v6/orig;done
+java -cp '../*' org.jf.baksmali.Main d v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/policy/DateTimeController;,Lcom/android/systemui/statusbar/phone/SmartisanStatusBarExpandedHeader;,Lcom/android/systemui/core/TimeTickHandler;' -o v6/orig
+names=$(python3 -c "import re,pathlib;print(','.join(sorted(set(re.findall('Lcom/android/systemui/statusbar/policy/[^; ]+DateTimeController[^; ]*;|Lcom/android/systemui/statusbar/policy/DateTimeController[^; ]*;',pathlib.Path('v6/orig/com/android/systemui/statusbar/policy/DateTimeController.smali').read_text())))))")
+java -cp '../*' org.jf.baksmali.Main d v6/ui10.dex --classes "$names" -o v6/orig

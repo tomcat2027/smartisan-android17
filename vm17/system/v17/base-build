@@ -1,0 +1,25 @@
+set -eu
+cmp v12/classes.dex v16/classes.dex
+test -d v17/base || cp -cR v12/base v17/base
+python3 - <<'PY'
+from pathlib import Path
+p=Path('com/android/systemui/application/impl/SystemUIApplicationImpl.smali')
+s=(Path('v12/base')/p).read_text()
+a='    invoke-static {}, Landroid/view/SurfaceControl;->getGPUContextPriority()I'
+assert s.count(a)==1 and ':cond_dc' in s[s.index(a):]
+(Path('v17/base')/p).write_text(s.replace(a,'''    const-string v2, "ro.kernel.qemu"
+    const/4 v3, 0x0
+    invoke-static {v2,v3}, Landroid/os/SystemProperties;->getBoolean(Ljava/lang/String;Z)Z
+    move-result v2
+    if-eqz v2, :physical_gpu
+    const-string v4, "SystemUIService"
+    const-string v2, "R2Window"
+    const-string v3, "emulator using default renderer priority"
+    invoke-static {v2,v3}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+    goto :cond_dc
+    :physical_gpu
+'''+a))
+PY
+nice -n 10 java -XX:ActiveProcessorCount=2 -Xmx1600m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v17/base -o v17/classes.next
+test -s v17/classes.next
+mv v17/classes.next v17/classes.dex

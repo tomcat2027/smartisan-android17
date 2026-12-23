@@ -1,0 +1,42 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'getprop ro.build.fingerprint;wm size;wm density;id -u;dumpsys lock_settings|grep CredentialType;cmd overlay list|grep r2os'
+for pair in 'ui com.android.systemui' 'kit local.r2os.kit' 'foundation local.r2os.foundation';do
+ set -- $pair
+ base=v9; if [ "$1" = ui ];then base=v11;fi
+ path=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ sha=$(shasum -a 256 "$base/$1.apk"|awk '{print $1}')
+ adb shell sha256sum "$path"|grep "$sha"
+ apksigner verify "$base/$1.apk"
+done
+python3 - <<'PY'
+from zipfile import ZipFile
+import re
+z=ZipFile('v11/ui.apk');source=ZipFile('com.android.systemui.apk')
+for pat in ('drawable-400dpi-v4/stat_sys_signal_[0-5].png','drawable-xxhdpi-v4/smartisan_(widgets|notifications)_btn.*png','drawable-400dpi-v4/smaritisan_stat_sys_(powersave_)?battery_[0-9]+.png'):
+ files=[n for n in source.namelist() if re.fullmatch('res/'+pat,n)]
+ assert files and all(z.read('assets/r2/'+f.split('/')[-1])==source.read(f) for f in files)
+ print('MATCH',len(files),pat)
+kg=ZipFile('com.smartisanos.keyguard.apk'); kit=ZipFile('v9/kit.apk')
+for icon in ['calculator','camera']:
+ for state in ['','_actived']:
+  n=icon+'_icon'+state+'.png'
+  assert kit.read('assets/'+n)==kg.read('res/drawable-400dpi-v4/'+n)
+assert kit.read('res/anim/lock_screen_exit.xml')==kg.read('res/anim/lock_screen_exit.xml')
+print('MATCH 4 shortcut images and lock_screen_exit')
+r=ZipFile('v9/foundation.apk')
+assert len([n for n in r.namelist() if n.startswith('res/anim/')])==91
+print('91 framework animations')
+from pathlib import Path
+sources=[source,kg,ZipFile('v10/RecentsPsp.apk'),ZipFile('../assets/r2.apk')]
+for asset in Path('v10/art').glob('*.png'):
+ data=z.read('assets/r2/'+asset.name)
+ assert any(data==apk.read(n) for apk in sources for n in apk.namelist() if n.endswith('/'+asset.name)),asset.name
+print('MATCH',len(list(Path('v10/art').glob('*.png'))),'R2 assets in SystemUI')
+PY
+for name in textparticiple nodisturb;do adb shell am instrument -w com.smartisanos.$name/local.r2os.Probe;done
+adb shell am instrument -w com.smartisanos.keyguard/local.r2os.Status
+adb logcat -d -s R2Audio:I R2Policy:I R2Tasks:I R2Grid:I R2AuthArt:I R2Controls:I R2Boot:I R2Signals:I R2Factory:I R2Cover:I R2SystemUI:I |tail -25
+adb shell 'pidof com.android.systemui;pidof com.android.phone'
+adb logcat -b events -d|awk '/am_(anr|crash):/{print substr($0,1,125);n++}END{print "ANR or crash events in boot buffer:",n+0}'

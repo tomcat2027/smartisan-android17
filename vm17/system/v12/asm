@@ -1,0 +1,13 @@
+set -eu
+mkdir -p v12/factory
+cp v11/factory/*.smali v12/factory/
+cp v11/classes2.dex v12/
+if [ ! -d v12/base ];then cp -cR ui17base v12/base;fi
+bash v12/decode
+python3 v12/hooks.py
+for x in 'factory classes5' 'shellall classes3' 'base classes';do
+ set -- $x
+ java -XX:ActiveProcessorCount=2 -Xmx1750m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v12/$1 -o v12/$2.next
+ test -s v12/$2.next
+ mv v12/$2.next v12/$2.dex
+done

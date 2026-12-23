@@ -1,0 +1,9 @@
+. v17/tools
+adb shell 'input keyevent 224;input keyevent HOME;sleep 1;dumpsys window|grep mCurrentFocus'|grep smt_launcher
+send 6
+sleep 1.1
+snap alert
+sleep 5.6
+snap expired
+adb shell 'dumpsys activity service com.android.systemui/.SystemUIService buffers |grep "row17|6|"|grep -Ei "VisualInterruptionDecisionProvider|HeadsUpManager|HeadsUpCoordinator"' >v17/heads.log
+send 7

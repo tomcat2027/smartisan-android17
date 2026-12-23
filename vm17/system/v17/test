@@ -1,0 +1,16 @@
+. v17/tools
+if adb shell pm path "$pkg"|grep -q '^package:';then exit 2;fi
+adb shell 'input keyevent 224;sleep 1.3;input swipe 540 1870 540 210 600;sleep 3;input keyevent HOME;sleep 2;dumpsys window|grep mCurrentFocus'|grep smt_launcher
+adb install -g --no-incremental v17/probe/signed.apk
+send 6
+sleep 1.1
+snap heads
+sleep 5.3
+snap after
+send 7
+send 0
+send 1
+send 2
+sleep 1
+adb shell 'input swipe 400 1 400 1690 500;sleep .9;dumpsys window|grep mCurrentFocus'
+snap folded

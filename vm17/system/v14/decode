@@ -1,0 +1,24 @@
+set -eu
+types=$(awk -F'\t' '$1=="C"&&$2~/^Lcom\/android\/systemui\/(statusbar\/.*(StatusBarStateController|StatusBarMode)|plugins\/statusbar\/StatusBarStateController|Dependency[;$]|statusbar\/policy\/CallbackController;|Dumpable;)/{print $2}' v12/r2.tsv|paste -sd, -)
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes "$types" -o v14/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/Interpolators;,Lcom/android/systemui/statusbar/StatusBarState;,Lcom/android/systemui/statusbar/StatusBarStateEvent;,Lcom/android/systemui/dagger/DependencyProvider;,Lcom/android/systemui/dagger/DependencyProvider_ProvideUiEventLoggerFactory;,Lcom/android/systemui/dagger/DaggerSystemUIRootComponent;,Ldagger/internal/DoubleCheck;,Ldagger/internal/Factory;,Ldagger/internal/Preconditions;,Ldagger/Lazy;,Ljavax/inject/Provider;' -o v14/orig
+python3 - <<'PY'
+import zipfile,struct,subprocess
+wanted=set('Ldagger/internal/MemoizedSentinel; Lcom/android/systemui/plugins/annotations/ProvidesInterface; Ldagger/internal/DoubleCheck; Ldagger/internal/Factory; Ldagger/internal/Preconditions; Ldagger/Lazy; Ljavax/inject/Provider; Lcom/android/systemui/statusbar/stack/HeadsUpAppearInterpolator; Ljavax/inject/Inject; Ljavax/inject/Singleton; Ldagger/Provides; Ljavax/inject/Scope;'.split())
+with zipfile.ZipFile('com.android.systemui.apk') as z:
+ for name in z.namelist():
+  if not name.endswith('.dex'):continue
+  b=z.read(name)
+  def i(p):return struct.unpack_from('<I',b,p)[0]
+  def typ(p):
+   q=i(i(60)+4*i(i(68)+4*i(p)))
+   while b[q]>127:q+=1
+   return b[q+1:b.index(0,q+1)].decode('utf8','replace')
+  names={typ(i(100)+32*k) for k in range(i(96))}&wanted
+  if names:
+   print(name,names)
+   open('v14/source.dex','wb').write(b)
+   subprocess.run(['java','-cp','../*','org.jf.baksmali.Main','d','-j','2','v14/source.dex','--classes',','.join(names),'-o','v14/orig'],check=True)
+   wanted-=names
+print('remaining',wanted)
+PY

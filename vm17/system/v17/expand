@@ -1,0 +1,4 @@
+. v17/tools
+adb shell 'dumpsys window|grep mCurrentFocus'|grep SmartisanQSContainer
+adb shell 'input tap 930 380;sleep .75'
+snap expanded

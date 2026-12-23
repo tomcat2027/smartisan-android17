@@ -1,0 +1,33 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v7/launcher
+python3 v7/aliases.py
+p=homesrc/com/smartisanos/launcher/Launcher.smali
+test -f v7/Launcher.base || cp "$p" v7/Launcher.base
+sed '/invoke-super {p0, p1}, Landroid\/app\/Activity;->onWindowFocusChanged(Z)V/a\
+    invoke-static {p0,p1}, Lport/Swipe;->navigation(Landroid/app/Activity;Z)V
+' v7/Launcher.base >"$p"
+grep -q 'Lport/Swipe;->navigation' "$p"
+sed '$d' Swipe.java >v7/Swipe.java
+cat >>v7/Swipe.java <<'JAVA'
+ public static void navigation(Activity a,boolean focused){
+  if(!focused)return;
+  Window w=a.getWindow();
+  w.setNavigationBarColor(0xfff8f8f8);
+  WindowInsetsController ctl=w.getInsetsController();
+  if(ctl!=null)ctl.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+ }
+}
+JAVA
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v7/launcher v7/Swipe.java
+d8 --min-api 30 --lib "$lib" --output v7/launcher v7/launcher/port/*.class
+mv v7/launcher/classes.dex v7/launcher/classes6.dex
+java -XX:ActiveProcessorCount=2 -cp '../*' org.jf.smali.Main a -j 2 --api 30 homesrc -o v7/launcher/classes.dex
+cp desktop.apk v7/desktop.unsigned
+zip -qd v7/desktop.unsigned 'META-INF/*' || true
+zip -qj v7/desktop.unsigned v7/launcher/classes*.dex
+python3 -c "from overlay import sign;sign('v7/desktop')"
+adb install -r --no-incremental v7/desktop.apk
+adb shell 'input keyevent HOME;sleep 2;settings get global launcher_mode;settings get global launcher_theme'

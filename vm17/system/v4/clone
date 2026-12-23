@@ -1,0 +1,16 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name |grep -q R2OS
+export ANDROID_AVD_HOME="$(cd ../avds;pwd)"
+cd "$ANDROID_AVD_HOME"
+test ! -e R2Auth.avd
+mkdir R2Auth.avd
+adb shell sync
+adb emu avd stop
+trap 'adb emu avd start' EXIT
+cp -c R2OS.avd/*.img R2OS.avd/*.qcow2 R2Auth.avd/
+adb emu avd start
+trap - EXIT
+sed 's/R2OS/R2Auth/g' R2OS.ini >R2Auth.ini
+sed 's/R2OS/R2Auth/g' R2OS.avd/config.ini >R2Auth.avd/config.ini
+exec emulator -avd R2Auth -port 5586 -no-snapshot -writable-system -gpu swiftshader_indirect -no-metrics -no-audio -memory 2400 -cores 2 -no-window

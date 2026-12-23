@@ -1,0 +1,44 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v8/launcher
+python3 v7/aliases.py
+python3 v8/grid.py
+p=homesrc/com/smartisanos/launcher/Launcher.smali
+test -f v7/Launcher.base || cp "$p" v7/Launcher.base
+sed '/invoke-super {p0, p1}, Landroid\/app\/Activity;->onWindowFocusChanged(Z)V/a\
+    invoke-static {p0,p1}, Lport/Swipe;->navigation(Landroid/app/Activity;Z)V
+' v7/Launcher.base >"$p"
+grep -q 'Lport/Swipe;->navigation' "$p"
+sed '$d' Swipe.java >v8/Swipe.java
+cat >>v8/Swipe.java <<'JAVA'
+ public static android.graphics.Bitmap tile(java.io.InputStream in,String path){
+  android.graphics.Bitmap b=android.graphics.BitmapFactory.decodeStream(in);
+  if(b==null||path==null||!path.contains("back")||b.getWidth()!=270||b.getHeight()!=350||b.hasAlpha())return b;
+  // Sample inside the baked two-pixel bevel, retain the original atlas size.
+  android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(270,350,android.graphics.Bitmap.Config.ARGB_8888);
+  new android.graphics.Canvas(out).drawBitmap(b,new android.graphics.Rect(2,2,268,348),new android.graphics.Rect(0,0,270,350),new android.graphics.Paint(2));
+  out.setDensity(b.getDensity());
+  if(path.endsWith("back1.png"))android.util.Log.i("R2Tiles",path);
+  return out;
+ }
+ public static void navigation(Activity a,boolean focused){
+  if(!focused)return;
+  Window w=a.getWindow();
+  w.setNavigationBarColor(0xfff8f8f8);
+  WindowInsetsController ctl=w.getInsetsController();
+  if(ctl!=null)ctl.setSystemBarsAppearance(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS|WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+ }
+}
+JAVA
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v8/launcher v8/Swipe.java
+d8 --min-api 30 --lib "$lib" --output v8/launcher v8/launcher/port/*.class
+mv v8/launcher/classes.dex v8/launcher/classes6.dex
+java -XX:ActiveProcessorCount=2 -cp '../*' org.jf.smali.Main a -j 2 --api 30 homesrc -o v8/launcher/classes.dex
+cp desktop.apk v8/desktop.unsigned
+zip -qd v8/desktop.unsigned 'META-INF/*' || true
+zip -qj v8/desktop.unsigned v8/launcher/classes*.dex
+python3 -c "from overlay import sign;sign('v8/desktop')"
+adb install -r --no-incremental v8/desktop.apk
+adb shell 'input keyevent HOME;sleep 2;settings get global launcher_mode;settings get global launcher_theme'

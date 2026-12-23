@@ -1,0 +1,32 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+focus(){
+ for n in {1..12};do
+  if adb shell dumpsys window |grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .3
+ done
+ return 1
+}
+adb shell 'am start -n local.r2os.kit/.SystemKit;sleep 1.5;am start -W -n com.smartisanos.calculator/.Calculator;sleep 1'
+focus com.smartisanos.calculator
+adb shell screenrecord --size 720x1560 --bit-rate 5600000 --time-limit 38 /sdcard/R2UI.mp4 >v3/demo-record.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'input swipe 387 3 387 1480 490;sleep 1.1'
+focus SmartisanQSContainer
+adb shell 'dumpsys window windows|grep -A3 "Window #.*SmartisanQSContainer"|head -4;pidof com.android.systemui'
+adb shell 'input tap 778 2228;sleep 1.5;input swipe 540 2216 541 180 490;sleep 1'
+focus com.smartisanos.calculator
+adb shell 'input keyevent 223;sleep 1.85;input keyevent 224;sleep 1.6'
+focus .Cover
+adb shell 'input swipe 495 1901 495 313 540;sleep 1.5'
+focus com.smartisanos.calculator
+adb shell 'am start -W -n com.r2smart.settings/com.android.settings.Settings;sleep 1.4'
+focus com.r2smart.settings
+adb shell 'input swipe 887 1 887 1453 477;sleep 1.5'
+focus SmartisanQSContainer
+adb shell 'input swipe 540 2214 540 360 450;sleep 1'
+focus com.r2smart.settings
+wait "$r"
+adb pull /sdcard/R2UI.mp4 v3/demo.mp4

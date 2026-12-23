@@ -1,0 +1,20 @@
+set -eu
+pkg=local.r2os.traycheck15
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+if adb shell pm path "$pkg"|grep -q '^package:';then exit 2;fi
+adb shell 'input keyevent 224;sleep 1.3;input swipe 540 1870 540 210 600;sleep 2;input keyevent HOME;sleep 1;dumpsys window|grep mCurrentFocus'|grep smt_launcher
+adb install --no-incremental v15/probe/signed.apk
+trap 'adb uninstall "$pkg"' EXIT
+adb shell am start -W -n "$pkg/.Check" --ez auto true
+snap(){
+ adb exec-out screencap -p >v15/"$1".png
+ sips -Z 440 v15/"$1".png --out v15/"$1"-small.png >/dev/null
+}
+sleep 1.7
+snap before
+adb shell 'input swipe 540 2339 540 1800 260;sleep .35'
+snap shown
+sleep 3
+snap hidden
+adb shell 'dumpsys window|grep mCurrentFocus;input keyevent HOME'

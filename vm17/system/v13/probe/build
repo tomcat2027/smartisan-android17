@@ -1,0 +1,10 @@
+set -eu
+cd v13/probe
+mkdir -p bin dex
+lib=../../../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d bin Check.java
+d8 --min-api 35 --lib "$lib" --output dex bin/local/r2os/windowcheck13/*.class
+aapt2 link -I "$lib" --manifest AndroidManifest.xml -o check.apk
+zip -qj check.apk dex/classes.dex
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out signed.apk check.apk
+apksigner verify signed.apk

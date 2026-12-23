@@ -1,0 +1,11 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+if adb shell pm path com.smartisanos.smsparser |grep -q '^package:';then exit 2;fi
+if adb shell pm path local.r2os.windowcheck13|grep -q '^package:';then exit 3;fi
+adb shell 'input keyevent 224;sleep 1.5;input swipe 540 1870 540 210 600;sleep 2.4;input keyevent HOME;sleep 1.5'
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+adb shell 'am start -W -n com.android.mms/.ui.ConversationList;sleep 2;dumpsys window|grep mCurrentFocus;pidof com.android.mms;input keyevent HOME;sleep 2'
+adb logcat -d -s R2Services:I R2Register:I R2Boot:I R2Bridge:I >v13/live.log
+bash v13/audit

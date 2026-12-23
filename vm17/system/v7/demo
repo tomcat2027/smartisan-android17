@@ -1,0 +1,36 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test ! -e v7/temporary.lock
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+focus(){
+ for n in {1..12};do
+  if adb shell dumpsys window|grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .35
+ done
+ return 1
+}
+adb shell 'input keyevent 224;input keyevent HOME;sleep 1.2'
+focus smt_launcher
+adb exec-out screencap -p >v7/final.png
+adb shell screenrecord --size 720x1560 --bit-rate 4800000 --time-limit 39 /sdcard/R2Home.mp4 >v7/record.log 2>&1 &
+r=$!
+sleep 1.5
+adb shell 'input tap 135 618;sleep 1.5'
+focus com.smartisanos.calculator
+adb shell 'input keyevent HOME;sleep 2.9;input tap 133 1968;sleep 1.6'
+focus com.r2smart.contacts
+adb exec-out screencap -p >v7/phone.png
+adb shell 'input swipe 430 2 430 1540 450;sleep 1.1'
+focus SmartisanQSContainer
+adb exec-out screencap -p >v7/notify.png
+adb shell 'input tap 778 2104;sleep 1.2'
+adb exec-out screencap -p >v7/switch.png
+adb shell 'input swipe 541 2100 541 240 450;sleep 1.2'
+focus com.r2smart.contacts
+adb shell 'input keyevent HOME;sleep 2.9;input tap 672 1978;sleep 1.5'
+focus com.android.mms
+adb shell 'input keyevent HOME;sleep 2.8;input swipe 905 1150 120 1150 500;sleep 1.3;input swipe 130 1150 895 1150 520;sleep 1.2'
+focus smt_launcher
+wait "$r"
+adb pull /sdcard/R2Home.mp4 v7/demo.mp4

@@ -1,0 +1,18 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v7/blue
+cat >v7/blue/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.launcher.theme.lightblue" android:versionCode="2" android:versionName="1.0">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<application android:label="浅蓝" android:allowBackup="false" android:permission="com.smartisanos.launcher.permissions.READ_THEME">
+<activity android:name=".Themes" android:exported="false"/>
+</application></manifest>
+XML
+aapt2 link -I fw17.apk --manifest v7/blue/AndroidManifest.xml -o v7/manifest.apk
+unzip -p v7/manifest.apk AndroidManifest.xml >v7/blue/AndroidManifest.xml
+cp ../lightblue.apk v7/blue.unsigned
+zip -qd v7/blue.unsigned 'META-INF/*'
+zip -qj v7/blue.unsigned v7/blue/AndroidManifest.xml
+python3 -c "from overlay import sign;sign('v7/blue')"
+adb install -r --no-incremental v7/blue.apk

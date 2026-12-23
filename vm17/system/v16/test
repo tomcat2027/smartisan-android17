@@ -1,0 +1,37 @@
+set -eu
+pkg=local.r2os.stream16
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+if adb shell pm path "$pkg"|grep -q '^package:';then exit 2;fi
+adb shell 'input keyevent 224;sleep 1.4;input swipe 540 1870 540 210 600;sleep 2;input keyevent HOME;sleep 1;dumpsys window|grep mCurrentFocus'|grep smt_launcher
+adb install -g --no-incremental v16/probe/signed.apk
+trap 'adb shell cmd statusbar collapse;adb uninstall "$pkg"' EXIT
+send(){
+ adb shell am broadcast --include-stopped-packages -n "$pkg/.Check" --ei step "$1" |tail -1
+ sleep .6
+}
+snap(){
+ sleep .45
+ adb shell dumpsys window|grep mCurrentFocus|grep SmartisanQSContainer
+ adb exec-out screencap -p >v16/"$1".png
+ sips -Z 480 v16/"$1".png --out v16/"$1"-small.png >/dev/null
+}
+send 0
+send 1
+adb shell cmd statusbar expand-notifications
+sleep .8
+snap start
+send 2
+snap group
+adb logcat -d -s R2Tray:I|tail -1|grep 'groups=1'
+adb shell input tap 930 380
+snap expanded
+send 3
+snap updated
+send 4
+snap removed
+send 5
+snap clear
+adb shell cmd statusbar expand-settings
+snap settings
+adb shell 'cmd statusbar collapse;sleep .8;dumpsys window|grep mCurrentFocus'|grep smt_launcher

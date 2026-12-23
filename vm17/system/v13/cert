@@ -1,0 +1,9 @@
+set -eu
+cert=$(apksigner verify --print-certs v13/sms/offline.apk |awk '/Signer #1 certificate SHA-256 digest:/{print $NF}')
+test "${#cert}" -eq 64
+python3 - "$cert" <<'PY'
+from pathlib import Path
+import sys
+values=','.join('(byte)'+str(i) for i in bytes.fromhex(sys.argv[1]))
+Path('v13/SmsCertificate.java').write_text('package r2; final class SmsCertificate {static byte[] sha256(){return new byte[]{'+values+'};}}')
+PY

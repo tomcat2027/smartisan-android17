@@ -1,0 +1,15 @@
+set -eu
+bash verify
+for pair in 'v4/ui com.android.systemui' 'wallpaper com.smartisanos.wallpaperprovider' 'art com.smartisanos.wallpapers';do
+ set -- $pair
+ path=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ test -n "$path"
+ sha=$(shasum -a 256 "$1.apk"|awk '{print $1}')
+ test "$(adb shell sha256sum "$path"|awk '{print $1}')" = "$sha"
+ apksigner verify "$1.apk"
+ echo "$2 $sha"
+done
+python3 checkresources.py
+for key in dialog_enter input_method_enter lock_screen_exit toast_exit popup_enter_material;do adb shell cmd overlay lookup --verbose android "android:anim/$key"|tail -3;done
+adb logcat -d -s R2Walls R2Wallpaper R2SystemUI|grep -E ' I R2'|tail -16
+adb shell 'pidof com.android.systemui;getprop sys.boot_completed'

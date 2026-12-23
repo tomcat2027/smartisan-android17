@@ -1,0 +1,7 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+bash kitbuild
+adb install -r --no-incremental kit.apk
+adb install -r --no-incremental desktop.apk
+adb shell 'cmd notification allow_listener local.r2os.kit/.Center\$Feed;cmd statusbar set-tiles "wifi,bt,custom(local.r2os.kit/.SystemKit\$Calc),custom(local.r2os.kit/.SystemKit\$Recorder),custom(local.r2os.kit/.Center\$Tile),custom(local.r2os.kit/.SystemKit\$Today),rotation,flashlight,airplane,location,dnd,battery,screenrecord,alarm,cast";am start -n local.r2os.kit/.SystemKit;sleep 2;input keyevent HOME;sleep 2;input swipe 450 260 452 1620 440;sleep 1;dumpsys window|grep mCurrentFocus'

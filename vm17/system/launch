@@ -1,0 +1,4 @@
+#!/bin/bash
+set -e
+export ANDROID_AVD_HOME="$(cd ../avds;pwd)"
+exec emulator -avd R2OS -port 5584 -no-snapshot -writable-system -gpu swiftshader_indirect -no-metrics -memory 2560 -cores 3

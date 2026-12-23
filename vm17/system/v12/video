@@ -1,0 +1,8 @@
+set -eu
+d=../../../dist/Smartisan-R2OS-12
+mkdir -p "$d"
+for file in raw switch;do
+ ffmpeg -nostdin -y -v error -threads 1 -filter_threads 1 -i "v12/$file.mp4" -vf 'tpad=stop_mode=clone:stop_duration=0.5,fps=30' -pix_fmt yuv420p -c:v libx264 -threads 1 -preset veryfast -crf 17 -movflags faststart "$d/$file.mp4"
+ ffmpeg -nostdin -v error -xerror -threads 1 -i "$d/$file.mp4" -f null -
+ ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration "$d/$file.mp4"
+done

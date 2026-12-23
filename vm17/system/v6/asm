@@ -1,0 +1,4 @@
+set -eu
+python3 v6/core.py
+nice -n 15 java -XX:ActiveProcessorCount=2 -Xmx2400m -cp '../*' org.jf.smali.Main a -j 2 --api 35 ui17base -o v6/classes.dex
+cp v5/classes2.dex v6/

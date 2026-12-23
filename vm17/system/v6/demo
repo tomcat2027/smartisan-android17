@@ -1,0 +1,35 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell dumpsys lock_settings|awk '/CredentialType:/ {print $2;exit}'|tr -d '\r')" = NONE
+focus(){
+ for n in {1..12};do
+  if adb shell dumpsys window |grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .4
+ done
+ return 1
+}
+snap(){
+ adb exec-out screencap -p >"v6/$1.png"
+}
+adb shell 'input keyevent HOME;sleep 1;am start -W -n com.smartisanos.calculator/.Calculator;sleep 1'
+focus com.smartisanos.calculator
+snap status
+adb shell screenrecord --size 720x1560 --bit-rate 4200000 --time-limit 35 /sdcard/R2Clock.mp4 >v6/record.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'input swipe 410 2 410 1500 430;sleep 1.4'
+focus SmartisanQSContainer
+snap notify
+adb shell 'input tap 778 2228;sleep 1.4'
+focus SmartisanQSContainer
+snap switch
+adb shell 'input swipe 530 2220 530 190 430;sleep 1.2'
+focus com.smartisanos.calculator
+adb shell 'input keyevent 223;sleep 2;input keyevent 224;sleep 2'
+focus .Cover
+snap lock
+adb shell 'input swipe 495 1901 495 313 540;sleep 2'
+focus com.smartisanos.calculator
+wait "$r"
+adb pull /sdcard/R2Clock.mp4 v6/demo.mp4

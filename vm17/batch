@@ -1,0 +1,5 @@
+set -e
+python3 five.py
+for app in "$@";do bash assemble "$app" >"$app.asm" 2>&1 & done
+wait
+for app in "$@";do if test -s "$app.asm";then head -2 "$app.asm";else bash trial "${app%-secondary}";fi;done

@@ -1,0 +1,10 @@
+set -e
+adb shell 'am force-stop com.r2smart.gallery3d;am force-stop com.r2smart.calendar;am force-stop com.android.browser'
+adb shell screenrecord --size 720x1560 --bit-rate 5000000 --time-limit 26 /sdcard/port2.mp4 >rec2.log 2>&1 &
+pid=$!
+sleep 2
+adb shell 'input tap 355 482;sleep 5;input keyevent HOME;sleep 1;am start -n com.r2smart.gallery3d/com.android.gallery3d.app.Gallery;sleep 2.5;input tap 130 450;sleep 1;input tap 540 1130;sleep 2;input keyevent BACK;sleep 1;input keyevent HOME;sleep 1;am start -n com.r2smart.calendar/com.android.calendar.AllInOneActivity;sleep 3;input keyevent HOME;sleep 1;am start -n com.android.browser/.BrowserActivity'
+wait "$pid"
+adb pull /sdcard/port2.mp4 port2.mp4
+ffmpeg -loglevel error -y -i port2.mp4 -vf 'fps=1/2,scale=126:-1,tile=7x2' -frames:v 1 inspect.jpg
+ffmpeg -loglevel error -y -i port2.mp4 -vf fps=30 -c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p -movflags +faststart ../../dist/Smartisan-VM17/port2.mp4

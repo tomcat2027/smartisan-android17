@@ -1,0 +1,14 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+focus(){ adb shell dumpsys window |grep mCurrentFocus; }
+for target in com.smartisanos.calculator/.Calculator com.r2smart.settings/com.android.settings.Settings com.r2smart.camera2/com.android.camera.CameraLauncher;do
+ adb shell "am start -W -n $target;sleep 2" |grep -E 'Status|Activity:'
+ focus
+ adb shell 'input keyevent 223;sleep 2;input keyevent 224;sleep 1.2'
+ focus
+ adb exec-out screencap -p >v3/"${target%/*}"-lock.png
+ adb shell 'input swipe 522 1940 522 266 425;sleep 1.3'
+ focus
+ adb shell input keyevent HOME
+done

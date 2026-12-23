@@ -1,0 +1,18 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+adb shell cmd netpolicy get restrict-background|grep disabled
+adb shell settings get system accelerometer_rotation|grep '^1'
+restore(){
+ adb shell 'settings put system accelerometer_rotation 1;cmd netpolicy set restrict-background false'
+}
+trap restore EXIT
+adb shell 'settings put system accelerometer_rotation 0;cmd netpolicy set restrict-background true;sleep 1.5;input swipe 875 3 875 1660 590;sleep 1.2'
+adb shell dumpsys window|grep mCurrentFocus|grep SmartisanQSContainer
+adb exec-out screencap -p >v11/restricted.png
+restore
+sleep 1
+adb exec-out screencap -p >v11/switches.png
+adb shell 'input swipe 524 2110 525 220 510;sleep 1;dumpsys window|grep mCurrentFocus;cmd netpolicy get restrict-background;settings get system accelerometer_rotation'
+adb logcat -d -s R2Policy:I|tail -10

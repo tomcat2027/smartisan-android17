@@ -1,0 +1,8 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(grep -c '^PASS ' v15/check.log)" = 8
+old=$(adb shell pm path com.android.systemui|head -1|cut -c9-|tr -d '\r')
+adb shell sha256sum "$old"|grep "$(shasum -a 256 v14/ui.apk|awk '{print $1}')"
+if adb shell pm list staged-sessions |grep -q 'isReady = true.*isApplied = false'; then exit 3;fi
+bash v15/stage

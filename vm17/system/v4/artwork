@@ -1,0 +1,17 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name |grep -q R2OS
+mkdir -p v4/art
+cat >v4/art/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.wallpapers">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<application android:hasCode="false" android:label="锤子壁纸资源" android:allowBackup="false"/>
+</manifest>
+XML
+aapt2 link -I fw17.apk --manifest v4/art/AndroidManifest.xml -o v4/artmanifest.apk
+unzip -p v4/artmanifest.apk AndroidManifest.xml >v4/art/AndroidManifest.xml
+cp com.smartisanos.wallpapers.apk art.unsigned
+zip -qd art.unsigned 'META-INF/*' || true
+zip -qj art.unsigned v4/art/AndroidManifest.xml
+python3 -c "from overlay import sign;sign('art')"
+adb install -r --no-incremental art.apk

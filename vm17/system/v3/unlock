@@ -1,0 +1,4 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+adb shell 'input keyevent 224;cmd statusbar collapse;sleep 1;for i in 1 2 3;do focus=$(dumpsys window |grep mCurrentFocus);echo "$focus";case "$focus" in *Cover*|*NotificationShade*)input swipe 522 1810 522 256 540;sleep 1.1;; *)break;;esac;done;dumpsys window|grep mCurrentFocus'

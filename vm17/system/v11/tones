@@ -1,0 +1,22 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+adb shell settings get system ringtone >v11/default.before
+adb shell mkdir -p /sdcard/Ringtones
+for f in v10/tones/*.ogg;do
+ n=R2_${f##*/}
+ dst=/product/media/audio/ringtones/$n
+ if ! adb shell test -f "$dst";then
+  dst=/sdcard/Ringtones/$n
+  if ! adb shell test -f "$dst";then adb push "$f" "$dst";fi
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///storage/emulated/0/Ringtones/$n >/dev/null
+ fi
+ adb shell sha256sum "$dst"|grep "$(shasum -a 256 "$f"|awk '{print $1}')"
+done
+sleep 2
+adb shell settings get system ringtone|cmp - v11/default.before
+for vol in internal external;do
+ adb shell content query --uri content://media/$vol/audio/media --projection _data:title:is_ringtone |grep '/R2_.*is_ringtone=1'
+done >v11/catalog.log
+test "$(wc -l <v11/catalog.log)" -eq 16

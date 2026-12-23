@@ -1,0 +1,11 @@
+set -eu
+mkdir -p v8/factory
+cp v6/factory/*.smali v8/factory/
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/policy/SmartisanBatteryController;' -o v8/orig
+python3 v6/core.py
+python3 v7/hooks.py
+python3 v8/power.py
+java -cp '../*' org.jf.smali.Main a -j 2 --api 35 v8/factory -o v8/classes5.dex
+test -s v8/classes5.dex
+java -XX:ActiveProcessorCount=2 -Xmx2200m -cp '../*' org.jf.smali.Main a -j 2 --api 35 ui17base -o v8/classes.dex
+test -s v8/classes.dex

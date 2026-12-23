@@ -1,0 +1,11 @@
+set -eu
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'input keyevent HOME;sleep 2.7'
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+trap 'adb shell cmd battery reset' EXIT
+adb shell 'cmd battery set level 62;sleep 1'
+adb exec-out screencap -p >v8/power.png
+adb shell 'cmd battery reset;sleep 1.5'
+adb exec-out screencap -p >v8/final.png
+adb logcat -d -s R2Boot:I R2Factory:I StatusBar.SmartisanBatteryController:D R2Tiles:I R2SystemUI:I
+adb shell dumpsys battery|grep ' level:'

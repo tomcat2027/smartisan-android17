@@ -1,0 +1,9 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'pidof com.android.phone;dumpsys activity services com.android.phone|grep -m 3 "ServiceRecord{";dumpsys telephony.registry|grep -m 1 mCallState=;dumpsys window |grep mCurrentFocus'
+for p in com.r2smart.contacts com.android.mms com.r2smart.settings;do
+ target=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$p"|tail -1|tr -d '\r')
+ adb shell "am start -W -n $target;sleep 1.6;dumpsys window|grep mCurrentFocus;input swipe 410 1 410 1560 480;sleep 1.6;dumpsys window|grep mCurrentFocus;input swipe 540 2200 540 230 480;sleep 1.8;dumpsys window|grep mCurrentFocus"
+done
+adb shell 'pidof com.android.phone;pidof com.android.systemui;input keyevent HOME'

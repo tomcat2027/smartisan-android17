@@ -1,0 +1,17 @@
+set -e
+k=$1
+unzip -p ../raw/$k.apk classes.dex > apps/$k.orig.dex
+java -cp '*' org.jf.baksmali.Main d apps/$k.orig.dex -o apps/$k
+python3 - "$k" <<'PY'
+from pathlib import Path
+import re,sys
+k=sys.argv[1]
+for p in Path('apps',k).rglob('*.smali'):
+ s=p.read_text()
+ if not (p.name.endswith(('App.smali','Application.smali','Activity.smali')) or p.name=='Calculator.smali'):continue
+ if '/androidx/' in str(p) or '/android/support' in str(p):continue
+ if 'Lport/R2;' in s:continue
+ t=re.sub(r'(?m)^(\.method (?!.*static).* onCreate\((?:Landroid/os/Bundle;)?\)V\n    \.registers \d+)',r'\1\n    invoke-static/range {p0 .. p0}, Lport/R2;->inject(Landroid/content/Context;)V',s)
+ if s!=t:p.write_text(t)
+PY
+java -cp '*' org.jf.smali.Main a --api 30 apps/$k -o apps/$k.dex

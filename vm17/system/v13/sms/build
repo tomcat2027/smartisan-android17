@@ -1,0 +1,20 @@
+set -eu
+cd v13/sms
+mkdir -p api
+cp ../factory/{Features,DeviceType}.smali ../factory/{ISmsParser*,SmsNumberInfo*,SmsParserParams*,SmsParserItem*,LogoBitmapInfo*}.smali api/
+python3 helpers.py
+java -Xmx512m -cp '../../../*' org.jf.smali.Main a --api 35 -j 2 api -o classes2.dex
+aapt2 link -I ../../../../android-37.0/android.jar --manifest AndroidManifest.xml -o manifest.apk
+python3 - <<'PY'
+from zipfile import ZipFile
+with ZipFile('../SmsParser.apk') as src,ZipFile('manifest.apk') as man,ZipFile('uns.apk','w') as out:
+ out.writestr('AndroidManifest.xml',man.read('AndroidManifest.xml'))
+ for f in src.infolist():
+  if f.filename.startswith(('assets/','res/')) or f.filename in ('classes.dex','resources.arsc'):
+   out.writestr(f.filename,src.read(f),0 if f.filename=='resources.arsc' else f.compress_type)
+ out.write('classes2.dex')
+PY
+zipalign -f 4 uns.apk al.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out offline.apk al.apk
+apksigner verify offline.apk
+aapt dump permissions offline.apk

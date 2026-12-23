@@ -1,0 +1,14 @@
+set -eu
+mkdir -p v9/factory
+cp v6/factory/*.smali v9/factory/
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/policy/SmartisanBatteryController;' -o v8/orig
+python3 v6/core.py
+python3 v7/hooks.py
+python3 v8/power.py
+cp v8/factory/SmartisanBatteryController.smali v9/factory/
+java -cp "../*" org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/util/NotificationChannels;,Lcom/android/systemui/statusbar/policy/NextAlarmControllerImpl;,Lcom/android/systemui/statusbar/policy/NextAlarmController;,Lcom/android/systemui/statusbar/policy/NextAlarmController$NextAlarmChangeCallback;' -o v9/orig
+python3 v9/services.py
+java -cp '../*' org.jf.smali.Main a -j 2 --api 35 v9/factory -o v9/classes5.dex
+test -s v9/classes5.dex
+java -XX:ActiveProcessorCount=2 -Xmx2200m -cp '../*' org.jf.smali.Main a -j 2 --api 35 ui17base -o v9/classes.dex
+test -s v9/classes.dex

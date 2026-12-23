@@ -1,0 +1,13 @@
+set -eu
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v8/edgeclasses
+sed 's/0x99555a62/0x00555a62/;s/box.setOnClickListener(v->show(c,true));/box.setOnTouchListener((v,event)->{bg.setColor(event.getActionMasked()==MotionEvent.ACTION_DOWN?0x66555a62:0);return false;});box.setOnClickListener(v->show(c,true));/' ../Edge.java >v8/Edge.java
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v8/edgeclasses v8/Edge.java ../R2.java
+d8 --min-api 30 --lib "$lib" --output v8/edgeclasses v8/edgeclasses/port/*.class
+mv v8/edgeclasses/classes.dex v8/edgeclasses/classes5.dex
+cp ../apps/step.apk v8/sidebar.unsigned
+zip -qd v8/sidebar.unsigned 'META-INF/*' || true
+zip -qj v8/sidebar.unsigned v8/edgeclasses/classes5.dex
+python3 -c "from overlay import sign;sign('v8/sidebar')"
+adb install -r --no-incremental v8/sidebar.apk

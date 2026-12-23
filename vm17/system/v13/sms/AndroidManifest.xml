@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.r2os.parser13" android:versionCode="1" android:versionName="R2OS13-offline">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <application android:name="com.smartisanos.smsparser.SmsParserApp" android:label="R2 短信解析服务" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <service android:name="com.smartisanos.smsparser.SmsParseService" android:exported="true" android:permission="android.permission.STATUS_BAR_SERVICE">
+   <intent-filter><action android:name="local.r2os.parser13.BIND"/></intent-filter>
+  </service>
+ </application>
+</manifest>

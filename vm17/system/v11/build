@@ -1,0 +1,15 @@
+set -eu
+mkdir -p v11/bin v11/d8 v11/assets/r2
+cp -R v10/assets/r2/ v11/assets/r2/
+cp v10/TaskMotion.java v11/
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v11/bin v11/Appearance.java v11/Grid.java v11/Overview.java v11/TaskMotion.java v11/Controls.java v9/Visual.java v8/FactoryPower.java v11/FactorySignals.java v11/Policy.java v11/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+mv v11/bin/r2/TaskMotion.class v11/TaskMotion.class
+d8 --min-api 35 --lib "$lib" --classpath v11/bin --output v11/d8 v11/bin/r2/*.class
+cp v11/d8/classes.dex v11/classes4.dex
+cp Sys17.apk v11/uns.apk
+(cd v11;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v11/uns.apk v11/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v11/ui.apk v11/al.apk
+apksigner verify v11/ui.apk
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v11/ui.apk "$f"|cmp - "v11/$f";done

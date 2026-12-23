@@ -1,0 +1,28 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5578
+k=$1
+main=$(awk -v k=$k '$1==k{print $2}' ../acts)
+cp ../raw/$k.apk tmp.apk
+python3 manifest.py "$k"; zip -q tmp.apk AndroidManifest.xml; if [ "$k" = calendar ];then main=com.r2smart.calendar/com.android.calendar.AllInOneActivity;fi
+zip -qd tmp.apk 'META-INF/*' >/dev/null || true
+if [ -f apps/$k.dex ];then cp apps/$k.dex apps/classes.dex;zip -qj tmp.apk apps/classes.dex;fi
+if test -f apps/$k-secondary.dex;then cp apps/$k-secondary.dex apps/classes2.dex;zip -qj tmp.apk apps/classes2.dex;fi
+if test "$k" = gallery;then main=com.r2smart.gallery3d/com.android.gallery3d.app.Gallery;fi
+if test "$k" = camera;then main=com.r2smart.camera2/com.android.camera.CameraLauncher;fi
+if test "$k" = phone;then main=com.r2smart.contacts/com.android.contacts.activities.DialtactsActivity;fi
+if test "$k" = settings;then main=com.r2smart.settings/com.android.settings.Settings;fi
+n=$(unzip -Z1 ../raw/$k.apk|grep -Ec '^classes[0-9]*\.dex$')
+if test "$k" = browser;then main=com.android.browser/.BrowserActivity;fi
+for i in 2 3 4 5;do dest=apps/classes$((n+i-1)).dex;cp classes$i.dex "$dest";zip -qj tmp.apk "$dest";done
+if test "$k" = camera; then python3 camconfig.py;zip -q tmp.apk assets/CameraConfig.json;fi
+zip -q -0 tmp.apk assets/r2.apk
+zipalign -f -P 16 4 tmp.apk apps/$k.apk
+apksigner sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android apps/$k.apk
+adb install --no-incremental -r apps/$k.apk
+if test "$k" = phone;then adb shell pm grant com.r2smart.contacts android.permission.READ_CALL_LOG;fi
+adb logcat -b crash -c
+adb shell am start -n "$main"
+sleep 1.5
+adb logcat -b crash -d >apps/$k.crash
+grep -E 'Caused by|Exception|Error|smartisanos\.' apps/$k.crash|head -8|cut -c49-245
+adb shell dumpsys window|grep mCurrentFocus

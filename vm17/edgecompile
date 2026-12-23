@@ -1,0 +1,5 @@
+set -e
+mkdir -p edgebin
+javac --release 11 -cp ../android-37.0/android.jar -d edgebin Edge.java R2.java Bridge.java
+d8 --lib ../android-37.0/android.jar --min-api 30 --output edgebin edgebin/port/*.class
+cp edgebin/classes.dex classes5.dex

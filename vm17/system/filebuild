@@ -1,0 +1,32 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+mkdir -p provider filesbin
+cat >provider/AndroidManifest.xml <<'XML'
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.smartisanos.filemanagerservice">
+<uses-sdk android:minSdkVersion="30" android:targetSdkVersion="37"/>
+<permission android:name="com.smartisanos.filemanagerservice.persission.READ" android:protectionLevel="signature"/>
+<uses-permission android:name="com.smartisanos.filemanagerservice.persission.READ"/>
+<application android:allowBackup="false" android:label="锤子文件记录服务">
+<provider android:name=".provider.LruProvider" android:authorities="com.smartisanos.service.lruprovider" android:permission="com.smartisanos.filemanagerservice.persission.READ" android:exported="true"/>
+</application></manifest>
+XML
+aapt2 link -I fw17.apk --manifest provider/AndroidManifest.xml -o provider.tmp.apk
+unzip -p fileService.apk classes.dex >provider/classes.dex
+zip -qj provider.tmp.apk provider/classes.dex
+cp provider.tmp.apk provider.unsigned
+python3 -c "from overlay import sign;sign('provider')"
+adb install --no-incremental -r provider.apk
+if test "$1" = service;then exit 0;fi
+if ! test -d files;then cp -cR ../apps/files files;fi
+java -cp '../*' org.jf.baksmali.Main d ../apps/files.orig.dex -o files --classes 'Lcom/smartisan/filemanager/data/UserOperationFileDataHelper$3;'
+python3 filespatch
+java -cp '../*' org.jf.smali.Main a --api 30 files -o filesbin/classes.dex 2>files.err
+if test -s files.err;then head files.err;exit 1;fi
+cp ../apps/files.apk files.tmp.apk
+zip -qd files.tmp.apk 'META-INF/*' || true
+zip -qj files.tmp.apk filesbin/classes.dex
+cp files.tmp.apk files.unsigned
+python3 -c "from overlay import sign;sign('files')"
+adb install --no-incremental -r files.apk
+adb shell 'am start -W -n com.smartisanos.filemanager/com.smartisan.filemanager.MainActivity'

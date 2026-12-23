@@ -1,0 +1,19 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+mkdir -p v9/kit/bin v9/kit/res/anim v9/kit/assets
+cp -R kit/assets/ v9/kit/assets/
+cp -R kit/res/drawable-400dpi v9/kit/res/
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/camera_icon_actived.png' 'res/drawable-400dpi-v4/calculator_icon_actived.png' -d v9/kit/assets
+echo '<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:duration="200" android:fromAlpha="1" android:toAlpha="0"/>' >v9/kit/res/anim/lock_screen_exit.xml
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d v9/kit/bin SystemKit.java Center.java v9/Cover.java
+d8 --min-api 34 --lib "$lib" --output v9/kit/bin v9/kit/bin/local/r2os/kit/*.class
+aapt2 compile --dir v9/kit/res -o v9/kit/res.zip
+aapt2 link -I fw17.apk --manifest kit/AndroidManifest.xml -A v9/kit/assets -o v9/kit.unsigned v9/kit/res.zip
+zip -qj v9/kit.unsigned v9/kit/bin/classes.dex
+unzip -oq com.smartisanos.keyguard.apk res/anim/lock_screen_exit.xml -d v9/kit/source
+(cd v9/kit/source;zip -q ../../kit.unsigned res/anim/lock_screen_exit.xml)
+python3 -c "from overlay import sign;sign('v9/kit')"
+unzip -p v9/kit.apk res/anim/lock_screen_exit.xml|cmp - v9/kit/source/res/anim/lock_screen_exit.xml
+adb install --no-incremental -r v9/kit.apk

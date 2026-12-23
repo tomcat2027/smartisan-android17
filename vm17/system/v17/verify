@@ -1,0 +1,18 @@
+set -eu
+sed 's/public class Index/public class WindowIndex/;s@!id.startsWith("Lcom/android/systemui/")@!id.startsWith("Lr2/") \&\& !id.startsWith("Lcom/android/systemui/")@' v12/Index.java >v17/WindowIndex.java
+javac -cp '../*' v17/WindowIndex.java
+nice -n 12 java -Xmx600m -XX:ActiveProcessorCount=2 -cp 'v17:../*' WindowIndex source v17/ui.apk |awk -F'\t' '$1=="R" && $2~/(Lr2\/oem\/statusbar\/ExpandableNotificationRow|Lr2\/Panel;->notices|StatusBarWindowView;->(onApplyWindowInsets|applyMargins)|NavigationBarControllerImpl;->(getNavigationBarView|checkNavBarModes|touchAutoDim|finishBarAnimations|transitionTo)|HeadsUpManagerImpl\$HeadsUpEntry;->isSticky)/' >v17/edges.tsv
+python3 - <<'PY'
+from pathlib import Path
+import zipfile
+v=Path('v17')
+edges=[x.strip().split('\t') for x in (v/'edges.tsv').read_text().splitlines()]
+for a,b in [('Panel;->notices','ExpandableNotificationRow;->isClearable'),('ExpandableNotificationRow;->isClearable','StatusBarNotification;->isClearable'),('Panel;->notices','ExpandableNotificationRow;->areChildrenExpanded'),('StatusBarWindowView;->onApplyWindowInsets','->applyMargins'),('StatusBarWindowView;->applyMargins','->requestLayout'),('HeadsUpManagerImpl$HeadsUpEntry;->isSticky','->isRowPinned'),('HeadsUpManagerImpl$HeadsUpEntry;->isSticky','->isPromotedOngoing'),('HeadsUpManagerImpl$HeadsUpEntry;->isSticky','->hasFullScreenIntent')]+[('NavigationBarControllerImpl;->'+k,'SparseArray;->get') for k in ['getNavigationBarView','checkNavBarModes','finishBarAnimations','touchAutoDim','transitionTo']]:
+ assert any(a in x and b in y for _,x,y in edges),a
+ print('PASS',a,b)
+with zipfile.ZipFile('com.android.systemui.apk') as src,zipfile.ZipFile(v/'ui.apk') as dst:
+ for k in ['','header_','child_','child_tail_']:
+  name='notification_'+k+'material_bg.9.png'
+  assert dst.read('assets/r2/'+name)==src.read('res/drawable-xxhdpi-v4/'+name)
+  print('PASS',name)
+PY

@@ -1,0 +1,14 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+for spec in 'com.android.systemui v13/ui.apk' 'local.r2os.parser13 v13/sms/offline.apk';do
+ set -- $spec
+ f=$(adb shell pm path "$1"|head -1|cut -c9-|tr -d '\r')
+ apksigner verify "$2"
+ adb shell sha256sum "$f"|grep "$(shasum -a 256 "$2"|awk '{print $1}')"
+done
+aapt dump permissions v13/sms/offline.apk
+if aapt dump permissions v13/sms/offline.apk|grep 'uses-permission';then exit 2;fi
+adb shell 'dumpsys activity services local.r2os.parser13 | grep -E "ServiceRecord|ProcessRecord|ConnectionRecord" |head -6'
+adb shell 'dumpsys fingerprint|grep -Ei "sensorType|sensorId|udfps|sensorProperties" |head -3;settings get system screen_brightness;pidof com.android.systemui;dumpsys window |grep mCurrentFocus'
+adb logcat -b events -d |awk '/am_(anr|crash):/{print substr($0,1,140);n++}END{print "ANR or crash events in available buffer:",n+0}'

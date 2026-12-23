@@ -1,0 +1,15 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell id -u |tr -d '\r')" = 0
+base=/data/user/0/com.smartisanos.launcher
+db=$base/databases/launcher.db
+prefs=$base/shared_prefs/com.smartisanos.launcher_prefs.xml
+test ! -e v8/original.db
+adb shell am start -W -n com.smartisanos.calculator/.Calculator
+adb shell am force-stop com.smartisanos.launcher
+adb shell "test ! -s $db-journal && test ! -s $db-wal"
+adb pull "$db" v8/original.db
+python3 v8/arrange.py
+adb push v8/desk.db /data/local/tmp/r2desk.db
+adb shell "cat /data/local/tmp/r2desk.db >$db;rm /data/local/tmp/r2desk.db;sync;am start -W -n com.smartisanos.launcher/.Launcher"

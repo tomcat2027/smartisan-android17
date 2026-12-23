@@ -1,0 +1,11 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+for mode in pin pattern password; do
+  test ! -e v11/temporary.lock
+  python3 v11/credential.py "$mode" >"v11/$mode.log" 2>&1
+  grep 'unlock PASS' "v11/$mode.log"
+  adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+  sleep 1
+done

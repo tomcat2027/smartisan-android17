@@ -1,0 +1,5 @@
+set -eu
+java -cp '../*' org.jf.baksmali.Main l classes v6/ui10.dex >v11/list
+types=$(grep -E '/(Listenable;|-.*Lambda.*(DataSaverController|CallbackController)|DataSaverController|RotationLockController|CallbackController;|SmartisanBrightnessController;|SmartisanVolume[^$]*;)' v11/list|grep -v _Factory |paste -sd, -)
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes "$types" -o v11/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v10/tasks.dex --classes 'Lcom/android/quickstep/views/RecentsBackground;,Lcom/android/quickstep/views/RecentsView;' -o v11/orig

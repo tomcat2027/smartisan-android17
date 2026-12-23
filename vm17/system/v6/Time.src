@@ -1,0 +1,41 @@
+package r2;
+import android.content.Context;
+import android.os.*;
+import android.widget.*;
+import android.view.*;
+import android.text.format.DateFormat;
+import java.util.Locale;
+import com.android.systemui.statusbar.phone.SmartisanStatusBarExpandedHeader;
+import com.android.systemui.statusbar.policy.DateTimeController;
+public class FactoryTime extends Module {
+ /* resources */
+ static Handler main=new Handler(Looper.getMainLooper());
+ static DateTimeController clock;
+ final Context app;
+ public FactoryTime(Context context){app=context;}
+ public void start(){
+  clock=DateTimeController.getInstance(app);
+  clock.requestUpdate();
+  android.util.Log.i("R2Factory","SystemUIApplication started DateTimeController and TimeTickHandler");
+ }
+ public static String word(Object context,int i){
+  String l=Locale.getDefault().getLanguage();
+  return (l.equals("zh")?zh:l.equals("ja")?ja:l.equals("ko")?ko:en)[i];
+ }
+ public static boolean post(Runnable r){return main.post(r);}
+ public static void describe(TextView date){date.setContentDescription(DateFormat.format("M月d日",System.currentTimeMillis()));}
+ static void attach(TextView t,TextView a,TextView w,TextView d){
+  Context c=t.getContext();
+  long now=System.currentTimeMillis();
+  t.setText(DateFormat.getTimeFormat(c).format(new java.util.Date(now)));
+  a.setText(DateFormat.format("a",now));w.setText(DateFormat.format("EEE",now));d.setText(DateFormat.format("MM.dd",now));
+  if(clock==null)return;
+  SmartisanStatusBarExpandedHeader h=new SmartisanStatusBarExpandedHeader();
+  h.mContext=c;h.mHeaderTime=t;h.mHeaderAmPm=a;h.mHeaderDay=w;h.mHeaderDate=d;
+  h.mHeaderWeather=new TextView(c);h.mHeaderWeather.setVisibility(View.GONE);
+  View.OnAttachStateChangeListener events=new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){clock.addCallBack(h);clock.requestUpdate();}
+   public void onViewDetachedFromWindow(View v){clock.removeCallBack(h);}
+  };t.addOnAttachStateChangeListener(events);if(t.isAttachedToWindow())events.onViewAttachedToWindow(t);
+ }
+}

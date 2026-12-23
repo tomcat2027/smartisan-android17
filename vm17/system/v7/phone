@@ -1,0 +1,6 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'getprop ro.build.version.sdk;getprop sys.boot_completed;uptime;pidof com.android.phone;pidof com.android.systemui;dumpsys package dexopt|grep -A2 -E "\[(com.android.phone|com.android.providers.telephony)\]";dumpsys activity services com.android.phone|grep -F "ServiceRecord{" |sed -n "1,4p"'
+adb logcat -b events -d |grep -E 'am_proc_(start|bound).*com.android.phone[,\]]?|boot_progress_enable_screen|am_anr|am_crash'|cut -c1-165|tail -15
+adb logcat -b events -d|awk '/am_anr.*com.android.phone[,:]/ {n++} END {print "phone ANR events in retained buffer:",n+0}'

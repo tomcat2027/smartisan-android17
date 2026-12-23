@@ -1,0 +1,15 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name |grep -q R2OS
+adb shell dumpsys window|grep mCurrentFocus|grep CameraLauncher
+adb shell screenrecord --size 540x1170 --time-limit 23 /sdcard/CaptureTest.mp4 >scr.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'input tap 538 1918;sleep 2;input tap 432 2142;sleep 1;input tap 540 1915;sleep 5'
+adb exec-out screencap -p >capturing.png
+adb shell 'input tap 540 1915;sleep 3;ls -lh /sdcard/DCIM/Camera'
+adb logcat -d -s R2Capture|tail -6
+wait $r
+adb pull /sdcard/CaptureTest.mp4
+adb pull /sdcard/DCIM/Camera take
+adb shell input keyevent HOME

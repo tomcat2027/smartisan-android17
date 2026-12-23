@@ -1,0 +1,8 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+for pkg in com.android.phone com.android.providers.telephony;do
+ adb shell cmd package compile -m speed -f "$pkg" |grep Success
+done
+adb shell 'dumpsys package dexopt |grep -A2 -E "\[(com.android.phone|com.android.providers.telephony)\]"'

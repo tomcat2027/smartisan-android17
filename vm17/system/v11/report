@@ -1,0 +1,8 @@
+set -eu
+dist=../../../dist
+d="$dist/Smartisan-R2OS-11"
+for n in volume recent power;do cp "$dist/Smartisan-R2OS-10/$n.png" "$d/old-$n.png";done
+cp v11/{recent,second,power,volume,ringtones,locked,desktop,shade,restricted,switches}.png "$d/"
+cp v11/{auth,authart,policies,verify,after,parity,demo}.log "$d/"
+python3 v11/report.py
+(cd "$dist" && zip -qr Smartisan-R2OS-11.zip Smartisan-R2OS-11 && unzip -tq Smartisan-R2OS-11.zip)

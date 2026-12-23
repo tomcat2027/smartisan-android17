@@ -1,0 +1,16 @@
+set -eu
+for jar in ../framework.jar ../smartisanos.jar;do
+ for entry in $(unzip -Z1 "$jar"|grep '^classes[0-9]*\.dex$');do
+ unzip -p "$jar" "$entry" >v13/tmp.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v13/tmp.dex --classes 'Lsmartisanos/util/config/Features;,Lsmartisanos/util/DeviceType;,Lsmartisanos/util/MultiSimAdapter;,Lsmartisanos/app/smsparser/SmsParserProxy;,Lsmartisanos/util/SmtKeyCodeUtils;' -o v13/legacy
+ done
+done
+types=$(awk -F'\t' '$1=="C"&&$2~/^Lsmartisanos\/app\/smsparser\//{print $2}' v12/vendor.tsv|paste -sd, -)
+for jar in ../framework.jar ../smartisanos.jar;do
+ for entry in $(unzip -Z1 "$jar"|grep '^classes[0-9]*\.dex$');do
+ unzip -p "$jar" "$entry" >v13/tmp.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v13/tmp.dex --classes "$types" -o v13/legacy
+ done
+done
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/BaseStatusBar;,Lcom/android/systemui/util/FeatureOnOffUtil;,Lcom/android/systemui/util/TelephoneUtil;,Lcom/android/systemui/util/BrightnessUtil;,Lcom/android/systemui/statusbar/phone/PhoneStatusBar;,Lcom/android/systemui/statusbar/phone/PhoneStatusBarPolicy;,Lcom/android/systemui/statusbar/phone/StatusBarIconController;,Lcom/android/systemui/fingerprint/FingerPrintAction;,Lcom/android/systemui/msgparser/SmsMsgParserManager;' -o v13/orig
+aapt2 dump resources ../framework-smartisanos-res/framework-smartisanos-res.apk >v13/res

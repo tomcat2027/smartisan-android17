@@ -1,0 +1,8 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+test "$(shasum -a 256 Sys17.apk|awk '{print $1}')" = ec5fd5b041a9b2fdc316079f8d0b9a01cc67c0c0fb723039a0610f918ccdcbd5
+unzip -p Sys17.apk classes2.dex >s17classes2.dex
+java -Xmx2500m -cp '../*' org.jf.baksmali.Main d --api 35 s17classes2.dex -o ui17
+unzip -p com.android.systemui.apk classes10.dex >v3/origclasses10.dex
+java -cp '../*' org.jf.baksmali.Main d v3/origclasses10.dex --classes 'Lcom/android/systemui/qs/SmartisanQSContainer;' -o v3/orig

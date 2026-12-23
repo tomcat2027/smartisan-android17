@@ -1,0 +1,15 @@
+component	new_signature
+SystemUI	Lsmartisanos/util/UIHandler;->post(Ljava/lang/Runnable;)Z
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;
+SystemUI	Lcom/android/internal/statusbar/SystemUiDecoration;-><init>(Ljava/lang/String;IIII)V
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->COLOR_PICKER_CHANGE:I
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->equals(Lcom/android/internal/statusbar/SystemUiDecoration;)Z
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->mCustomMode:I
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->mIconAndTextColor:I
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->mNotificationNumberColor:I
+SystemUI	Lsmartisanos/util/UIHandler;->postDelayed(Ljava/lang/Runnable;J)Z
+SystemUI	Lsmartisanos/util/UIHandler;->removeCallbacks(Ljava/lang/Runnable;)V
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;-><init>(Ljava/lang/String;IIIII)V
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->COLOR_PICKER_CUSTOMIZED:I
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->WAITING_CUSTOMIZED:I
+PhoneStatusBar	Lcom/android/internal/statusbar/SystemUiDecoration;->clone()Lcom/android/internal/statusbar/SystemUiDecoration;

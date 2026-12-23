@@ -1,0 +1,4 @@
+set -e
+javac --release 11 -cp ../android-37.0/android.jar -d bin R2.java
+d8 --min-api 30 --output bin bin/port/R2.class
+cp bin/classes.dex classes5.dex

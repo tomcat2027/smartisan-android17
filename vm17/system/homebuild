@@ -1,0 +1,32 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+mkdir -p homebin
+unzip -p home.apk classes.dex >homeclasses.dex
+java -cp '../*' org.jf.baksmali.Main d homeclasses.dex -o homesrc
+p=homesrc/com/smartisanos/launcher/Launcher.smali
+sed -i '' '/invoke-super {p0}, Landroid\/app\/Activity;->onPause()V/a\
+    invoke-static {p0}, Lport/Swipe;->sleep(Landroid/app/Activity;)V
+' "$p"
+cat >>"$p" <<'SMALI'
+
+.method public dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+    .locals 1
+    invoke-static {p0,p1}, Lport/Swipe;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+    move-result v0
+    if-nez v0, :done
+    invoke-super {p0,p1}, Landroid/app/Activity;->dispatchTouchEvent(Landroid/view/MotionEvent;)Z
+    move-result v0
+    :done
+    return v0
+.end method
+SMALI
+lib=../../android-37.0/android.jar
+javac --release 11 -cp "$lib" -d homebin Swipe.java
+d8 --min-api 30 --lib "$lib" --output homebin homebin/port/*.class
+mv homebin/classes.dex homebin/classes6.dex
+java -cp '../*' org.jf.smali.Main a --api 30 homesrc -o homebin/classes.dex
+cp home.apk desktop.unsigned
+zip -qd desktop.unsigned 'META-INF/*' || true
+zip -qj desktop.unsigned homebin/classes*.dex
+python3 -c "from overlay import sign;sign('desktop')"

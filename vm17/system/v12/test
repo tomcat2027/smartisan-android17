@@ -1,0 +1,28 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+adb shell 'dumpsys window|grep mCurrentFocus;pidof com.android.systemui'
+focus(){
+ for n in {1..16};do
+  if adb shell dumpsys window|grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .35
+ done
+ adb shell dumpsys window|grep mCurrentFocus;return 1
+}
+focus smt_launcher
+adb shell screenrecord --size 720x1560 --bit-rate 5500000 --time-limit 29 /sdcard/R2Motion12.mp4 >v12/record.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'input tap 135 625;sleep 2'
+focus com.smartisanos.calculator
+adb shell 'input swipe 435 3 435 1770 540;sleep 1'
+focus SmartisanQSContainer
+adb shell 'input swipe 540 2110 540 210 470;sleep 1.2;am start -W -n com.smartisanos.clock/com.smartisanos.clock.activity.ClockActivity |grep -E "Status|Activity|TotalTime";sleep 1.5'
+focus com.smartisanos.clock
+adb shell 'input keyevent BACK;sleep 2;dumpsys window|grep mCurrentFocus;input keyevent HOME;sleep 2.4'
+focus smt_launcher
+adb shell 'am start -W -a android.settings.SETTINGS -p com.android.settings|head -6;sleep 1.5;dumpsys window|grep mCurrentFocus;am start -W -a android.settings.DISPLAY_SETTINGS -p com.android.settings|head -6;sleep 1.4;dumpsys window|grep mCurrentFocus;input keyevent BACK;sleep 1.8;input keyevent HOME;sleep 2'
+focus smt_launcher
+wait "$r"
+adb pull /sdcard/R2Motion12.mp4 v12/raw.mp4

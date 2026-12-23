@@ -1,0 +1,43 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+k=$1
+case $k in
+ mail) src=EmailSmartisan; cls=com/android/email/EmailApplication;n=1;act=com.android.email/.activity.Welcome;;
+ exchange) src=Exchange2;cls=com/android/exchange/Exchange;n=1;act=;;
+ *) exit 1;;
+esac
+dir=v8/$k.build
+mkdir -p "$dir/assets"
+cp v8/$src.apk v8/$k.unsigned
+zip -qd v8/$k.unsigned 'META-INF/*' || true
+if test -n "$cls";then
+ test -f v8/$k/$cls.smali || java -XX:ActiveProcessorCount=2 -cp '../*' org.jf.baksmali.Main d -j 2 --api 30 v8/$src.apk -o v8/$k
+ if ! grep -q 'Lport/R2;' v8/$k/$cls.smali;then
+ sed -i '' '/invoke-super {p0}, Landroid\/app\/Application;->onCreate()V/a\
+    invoke-static {p0}, Lport/R2;->inject(Landroid/content/Context;)V
+' v8/$k/$cls.smali
+ fi
+ grep -q 'Lport/R2;' v8/$k/$cls.smali
+ if test "$k" = mail; then
+  sed -i '' 's/"\.uinotifications"/".notifier"/' v8/mail/com/android/email/provider/EmailProvider.smali
+ fi
+ if test "$k" = mail && ! test -d v8/widgets;then
+  java -cp '../*' org.jf.baksmali.Main d -j 2 --api 30 ../classes2.dex -o v8/widgets
+ fi
+ python3 v8/mailfix.py "$k"
+ rm -f "$dir/classes.dex"
+ java -XX:ActiveProcessorCount=2 -cp '../*' org.jf.smali.Main a -j 2 --api 30 v8/$k -o "$dir/classes.dex"
+ test -s "$dir/classes.dex"
+fi
+for i in 2 3 4 5;do cp ../classes$i.dex "$dir/classes$((n+i-1)).dex";done
+if test "$k" = mail;then
+ rm -f "$dir/classes2.dex"
+ java -cp '../*' org.jf.smali.Main a -j 2 --api 30 v8/widgets -o "$dir/classes2.dex"
+ test -s "$dir/classes2.dex"
+fi
+cp ../assets/r2.apk "$dir/assets/"
+(cd "$dir";zip -q0 ../$k.unsigned classes*.dex assets/r2.apk)
+python3 -c "from overlay import sign;sign('v8/$k')"
+adb install -r --no-incremental v8/$k.apk
+if test -n "$act";then bash v8/test "$act";fi

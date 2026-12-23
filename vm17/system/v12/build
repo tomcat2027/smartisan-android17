@@ -1,0 +1,18 @@
+set -eu
+python3 v12/preflight.py
+mkdir -p v12/{bin,d8,stub,assets/r2}
+cp -R v11/assets/r2/ v12/assets/r2/
+cp v12/components.txt v12/assets/r2/
+lib=../../android-37.0/android.jar
+sed 's/new PorterDuffColorFilter(text.getCurrentTextColor()/new PorterDuffColorFilter(FrameworkBridge.icon(text.getCurrentTextColor())/' v8/FactoryPower.java >v12/FactoryPower.java
+sed 's/main.postDelayed(/smartisanos.util.UIHandler.postDelayed(/g;s/main.removeCallbacks(/smartisanos.util.UIHandler.removeCallbacks(/g;s/main.post(/smartisanos.util.UIHandler.post(/g;/static final Handler main=new Handler/d' v11/Panel.java >v12/Panel.java
+javac --release 11 -cp "$lib" -d v12/stub v12/SystemUiDecoration.java v12/UIHandler.java v10/TaskMotion.java
+javac --release 11 -cp "$lib:v12/stub" -d v12/bin v12/FrameworkBridge.java v12/WindowMotion.java v11/Appearance.java v11/Grid.java v11/Overview.java v11/Controls.java v9/Visual.java v12/FactoryPower.java v11/FactorySignals.java v11/Policy.java v12/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v12/bin --classpath v12/stub --output v12/d8 v12/bin/r2/*.class
+cp v12/d8/classes.dex v12/classes4.dex
+cp Sys17.apk v12/uns.apk
+(cd v12;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v12/uns.apk v12/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v12/ui.apk v12/al.apk
+apksigner verify v12/ui.apk
+for f in classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;do unzip -p v12/ui.apk "$f"|cmp - "v12/$f";done

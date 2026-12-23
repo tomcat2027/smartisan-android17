@@ -1,0 +1,4 @@
+set -eu
+python3 v3/patch.py
+java -Xmx2800m -cp '../*' org.jf.smali.Main a --api 35 ui17 -o v3/classes2.dex
+bash v3/deploy

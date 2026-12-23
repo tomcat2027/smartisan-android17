@@ -1,0 +1,7 @@
+set -eu
+test -d v15/ui || cp -cR v14/ui v15/ui
+python3 v15/controllers.py
+java -XX:ActiveProcessorCount=2 -Xmx1650m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v15/ui -o v15/classes2.next
+test -s v15/classes2.next
+mv v15/classes2.next v15/classes2.dex
+cp v14/{classes,classes3}.dex v15/

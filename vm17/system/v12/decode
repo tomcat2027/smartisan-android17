@@ -1,0 +1,12 @@
+set -eu
+java -cp '../*' org.jf.baksmali.Main d -j 2 s17classes3.dex -o v12/shellall
+for jar in ../framework.jar ../smartisanos.jar;do
+ for entry in $(unzip -Z1 "$jar"|grep '^classes[0-9]*\.dex$');do
+ unzip -p "$jar" "$entry" >v12/tmp.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v12/tmp.dex --classes 'Lcom/android/internal/statusbar/SystemUiDecoration;,Lcom/android/internal/statusbar/SystemUiDecoration$1;,Lcom/android/internal/util/NotchUtil;,Lsmartisanos/util/UIHandler;,Lsmartisanos/api/ActivityManagerSmt;' -o v12/legacy
+ done
+done
+for entry in $(unzip -Z1 v12/boot/framework.jar|grep '^classes[0-9]*\.dex$');do
+ unzip -p v12/boot/framework.jar "$entry" >v12/tmp.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v12/tmp.dex --classes 'Lcom/android/internal/R$styleable;,Lcom/android/internal/policy/TransitionAnimation;' -o v12/android
+done

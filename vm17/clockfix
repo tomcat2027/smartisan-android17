@@ -1,0 +1,7 @@
+set -e
+sed -i '' '/new-instance v0, Landroid\/content\/res\/AssetManager;/,/->addAssetPath.*)I/c\
+    sget-object v0, Lport/R2;->assets:Landroid/content/res/AssetManager;
+' core/smartisanos/graphics/SmartisanosTypeface.smali
+java -cp '*' org.jf.smali.Main a --api 30 core -o classes2.dex
+d8 --min-api 30 --output repack classes2.dex
+cp repack/classes.dex classes2.dex

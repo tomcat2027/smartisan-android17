@@ -1,0 +1,22 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell wm user-rotation|tr -d '\r')" = free
+trap 'adb shell wm user-rotation free' EXIT
+adb shell 'input keyevent HOME;sleep 1;am start -W -a android.settings.SETTINGS;sleep 1'
+adb shell screenrecord --size 720x1560 --bit-rate 3800000 --time-limit 32 /sdcard/R2Motion.mp4 >v5/record.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'wm user-rotation lock 1;sleep 2;dumpsys window|grep mCurrentFocus'
+adb exec-out screencap -p >v5/land.png
+adb shell 'wm user-rotation lock 0;sleep 2;input keyevent HOME;sleep 1;am start -W -n com.smartisanos.calculator/.Calculator;sleep 1'
+adb exec-out screencap -p >v5/status.png
+adb shell 'input swipe 410 2 410 1550 430;sleep .9;dumpsys window|grep mCurrentFocus'
+adb exec-out screencap -p >v5/notify.png
+adb shell 'input tap 778 2228;sleep 1.1'
+adb exec-out screencap -p >v5/switch.png
+adb shell 'input swipe 540 2216 541 180 490;sleep 1;input keyevent 223;sleep 1.6;input keyevent 224;sleep 1.5;dumpsys window|grep mCurrentFocus'
+adb exec-out screencap -p >v5/lock.png
+adb shell 'input swipe 495 1901 495 313 540;sleep 1.5;dumpsys window|grep mCurrentFocus'
+wait "$r"
+adb pull /sdcard/R2Motion.mp4 v5/demo.mp4

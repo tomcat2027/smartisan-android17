@@ -1,0 +1,6 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+if adb shell pm path local.r2os.parser13 |grep -q '^package:';then echo 'Existing package left in place';exit 1;fi
+adb install --no-incremental v13/sms/offline.apk
+adb shell 'cmd package query-services --brief -a local.r2os.parser13.BIND -p local.r2os.parser13 || pm path local.r2os.parser13'

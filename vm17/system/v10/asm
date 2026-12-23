@@ -1,0 +1,13 @@
+set -eu
+mkdir -p v10/factory
+cp v9/factory/*.smali v10/factory/
+unzip -p v10/RecentsPsp.apk classes.dex >v10/tasks.dex
+java -cp '../*' org.jf.baksmali.Main d -j 2 v10/tasks.dex --classes 'Lcom/android/quickstep/views/TaskView;' -o v10/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/media/RingtonePlayer;,Lcom/android/systemui/power/PowerUI;' -o v10/orig
+python3 v10/hooks.py
+for pair in 'v10/factory classes5' 'ui17 classes2' 'ui17base classes';do
+ set -- $pair
+ java -XX:ActiveProcessorCount=2 -Xmx2100m -cp '../*' org.jf.smali.Main a -j 2 --api 35 "$1" -o v10/$2.next
+ test -s v10/$2.next
+ mv v10/$2.next v10/$2.dex
+done

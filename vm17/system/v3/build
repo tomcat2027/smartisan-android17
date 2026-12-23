@@ -1,0 +1,15 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+mkdir -p v3/bin v3/d8 v3/assets/r2
+lib=../../android-37.0/android.jar
+python3 v3/panelgen.py
+javac --release 11 -cp "$lib" -d v3/bin v3/Panel.java v3/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v3/bin --output v3/d8 v3/bin/r2/*.class
+cp v3/d8/classes.dex v3/classes4.dex
+java -cp '../*' org.jf.smali.Main a --api 35 v3/qs -o v3/classes5.dex
+cp kit/assets/{brightness_icon,qs_toggle_*,smartisan_qs_*}.png v3/assets/r2/
+cp Sys17.apk v3/uns.apk
+(cd v3;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v3/uns.apk v3/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v3/ui.apk v3/al.apk
+apksigner verify --print-certs v3/ui.apk |head -2

@@ -1,0 +1,17 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+if ! test -d settings;then cp -cR ../apps/settings settings;fi
+python3 - <<'PY'
+exec(open('../patch.py').read().split("stub('ext")[0])
+stub('settings/com/android/settings/settingitemsprovider/DatabaseHelper','notifyChanged|loadSettings')
+PY
+mkdir -p settbin
+java -cp '../*' org.jf.smali.Main a --api 30 settings -o settbin/classes.dex 2>sett.err
+if test -s sett.err;then head sett.err;exit 1;fi
+cp ../apps/settings.apk settings.unsigned.apk
+zip -qd settings.unsigned.apk 'META-INF/*' || true
+zip -qj settings.unsigned.apk settbin/classes.dex
+cp settings.unsigned.apk settings.unsigned
+python3 -c "from overlay import sign;sign('settings')"
+adb install -r --no-incremental settings.apk

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.r2os.stream16">
+<uses-sdk android:minSdkVersion="35" android:targetSdkVersion="37"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<application android:allowBackup="false" android:label="R2 本地通知测试">
+<receiver android:name=".Check" android:permission="android.permission.DUMP" android:exported="true"/>
+</application></manifest>

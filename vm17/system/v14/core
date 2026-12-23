@@ -1,0 +1,19 @@
+set -eu
+test -d v14/ui || cp -cR v13/ui v14/ui
+python3 - <<'PY'
+from pathlib import Path
+f=Path('com/android/systemui/statusbar/StatusBarStateControllerImpl.smali')
+s=(Path('v13/ui')/f).read_text()
+i=s.index(' setState(IZ)Z')
+j=s.index('.end method',i)
+b=s[i:j]
+assert '.registers 11' in b and 'v8' not in b and b.count('    return v4')==1
+b=b.replace('.registers 11','.registers 12\n    move-object v8, p0').replace('    return v4','''    iget v8, v8, Lcom/android/systemui/statusbar/StatusBarStateControllerImpl;->mState:I
+    invoke-static {v8}, Lr2/BarState;->state(I)V
+    return v4''')
+(Path('v14/ui')/f).write_text(s[:i]+b+s[j:])
+PY
+java -XX:ActiveProcessorCount=2 -Xmx1650m -cp '../*' org.jf.smali.Main a -j 2 --api 35 v14/ui -o v14/classes2.next
+test -s v14/classes2.next
+mv v14/classes2.next v14/classes2.dex
+cp v13/{classes,classes3}.dex v14/

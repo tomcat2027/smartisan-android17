@@ -1,0 +1,11 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5578
+for k in "$@";do
+ echo ==== $k
+ bash buildmore "$k" >"$k.result" 2>&1 || { tail -3 "$k.result"|cut -c1-220;continue; }
+ sleep 1
+ adb logcat -b crash -d >apps/$k.crash
+ grep -E 'Exception:|Error:|at com\.(android\.(contacts|settings|camera2)|smartisanos\.(security|sidebar))' apps/$k.crash|head -8|cut -c49-205
+ adb shell dumpsys window|grep mCurrentFocus
+ adb exec-out screencap -p >"$k-now.png"
+done

@@ -1,0 +1,45 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+focus(){
+ for n in {1..16};do
+  if adb shell dumpsys window|grep mCurrentFocus|grep -F "$1";then return;fi
+  sleep .38
+ done
+ adb shell dumpsys window|grep mCurrentFocus
+ return 1
+}
+shot(){ adb exec-out screencap -p >"v10/$1.png"; }
+focus smt_launcher
+test ! -e v10/temporary.lock
+adb shell 'input keyevent 223;sleep 2;input keyevent 224;sleep 2'
+focus local.r2os.kit.Cover
+shot locked
+adb shell screenrecord --size 720x1560 --bit-rate 5000000 --time-limit 39 /sdcard/R2UI10.mp4 >v10/record.log 2>&1 &
+r=$!
+sleep 1
+adb shell 'input swipe 510 1850 510 280 550;sleep 2'
+focus smt_launcher
+shot desktop
+adb shell 'input tap 135 625;sleep 1.8'
+focus com.smartisanos.calculator
+adb shell 'input keyevent HOME;sleep 2.6;input keyevent 187;sleep 1.25'
+focus R2Recents
+shot recent
+adb shell 'input swipe 880 1200 185 1200 475;sleep .9'
+shot second
+adb shell 'input tap 540 900;sleep 1.65'
+focus com.smartisanos.clock
+adb shell 'input keyevent HOME;sleep 2.6;cmd media_session volume --stream 3 --get|tail -1;input keyevent VOLUME_DOWN;sleep .7'
+shot volume
+adb shell 'cmd media_session volume --stream 3 --get|tail -1;sleep .65;input keyevent BACK;sleep .85;input keycombination -t 460 KEYCODE_POWER KEYCODE_VOLUME_UP;sleep 1'
+focus GlobalActionsDialogLite
+shot power
+adb shell 'sleep .6;input keyevent BACK;sleep 1;input swipe 410 2 410 1650 590;sleep 1'
+focus SmartisanQSContainer
+shot shade
+adb shell 'input swipe 520 2120 520 220 520;sleep 1.3'
+focus smt_launcher
+wait "$r"
+adb pull /sdcard/R2UI10.mp4 v10/demo.mp4

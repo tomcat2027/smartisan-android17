@@ -1,0 +1,11 @@
+set -e
+adb logcat -b crash -c
+adb shell 'am force-stop com.smartisanos.calculator; input keyevent HOME'
+sleep 1
+adb shell screenrecord --size 720x1560 --bit-rate 5000000 --time-limit 32 /sdcard/demo.mp4 >rec.log 2>&1 &
+pid=$!
+sleep 2
+adb shell 'input swipe 934 1153 78 1153 425; sleep 2; input tap 173 253; sleep 3; input tap 647 2114; sleep 1; input tap 541 1938; sleep 2;input tap 630 1938; sleep 1; input tap 436 1938; sleep .5;input tap 432 2120; sleep 1;input keyevent HOME; sleep 2;input swipe 88 1050 932 1050 450;sleep 2; input tap 895 1501;sleep 3;input tap 405 1818;sleep .4;input tap 929 1637;sleep .4;input tap 680 1820;sleep .4;input tap 918 1925;sleep 2;input keyevent HOME'
+wait "$pid"
+adb pull /sdcard/demo.mp4 demo.mp4
+adb logcat -b crash -d|head -7

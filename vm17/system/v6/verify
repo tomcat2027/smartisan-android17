@@ -1,0 +1,17 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell 'getprop ro.build.fingerprint;wm size;getprop sys.boot_completed;pidof com.android.systemui;dumpsys lock_settings|grep CredentialType;dumpsys activity service com.android.systemui/.SystemUIService|sed -n "1p"'
+for pair in 'ui com.android.systemui' 'status com.smartisanos.keyguard';do
+ set -- $pair
+ path=$(adb shell pm path "$2"|head -1|cut -c9-|tr -d '\r')
+ test -n "$path"
+ sha=$(shasum -a 256 "v6/$1.apk"|awk '{print $1}')
+ test "$(adb shell sha256sum "$path"|awk '{print $1}')" = "$sha"
+ apksigner verify "v6/$1.apk"
+ echo "$2 $sha"
+done
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v6/ui.apk "$f"|cmp - "v6/$f";echo "MATCH $f";done
+adb shell 'ps -T -p $(pidof com.android.systemui) |grep time_tick;dumpsys activity providers|grep -i KeyguardStatusProvider|head -3'
+adb logcat -d -s R2Factory R2Boot R2PinArt R2Grid R2Visual R2SystemUI DateTimeController |grep ' I ' |tail -28
+adb logcat -b events -d|grep -E 'am_(anr|crash)'|cut -c1-125|tail -6

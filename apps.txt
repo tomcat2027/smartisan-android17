@@ -1,0 +1,17 @@
+calendar 日历 android.calendar
+recorder 录音机 smartisanos.recorder
+calculator 计算器 smartisanos.calculator
+clock 时钟 smartisanos.clock
+weather 天气 smartisanos.weather
+wallet 卡包 smartisanos.wallet
+manager 手机管理 smartisanos.security
+notes 便签 smartisanos.notes
+files 文件管理器 smartisanos.filemanager
+writer 写作Beta smartisanos.writer
+phone 电话 android.contacts
+browser 浏览器 android.browser
+sms 短信 android.mms
+step 一步 smartisanos.sidebar
+gallery 相册 android.gallery3d
+camera 相机 android.camera2
+settings 设置 android.settings

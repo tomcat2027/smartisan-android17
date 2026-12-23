@@ -1,0 +1,18 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+adb shell 'input keyevent 224;sleep 2;input swipe 535 1820 535 230 540;sleep 3;dumpsys window|grep mCurrentFocus'
+for i in 1 2;do
+ if adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher;then break;fi
+ adb shell 'input keyevent 224;sleep 1;input swipe 510 1800 510 250 530;sleep 2'
+done
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+adb shell 'input tap 135 625;sleep 3;dumpsys window|grep mCurrentFocus;input keyevent HOME;sleep 3;dumpsys window|grep mCurrentFocus'
+adb logcat -d -s R2Bridge:I R2Motion:I R2SystemUI:I R2Factory:I R2Boot:I >v12/final-runtime.log
+test "$(grep -c 'R2 config components=16' v12/final-runtime.log)" -eq 1
+grep -E 'original UIHandler|status bar decoration|default attr=' v12/final-runtime.log
+grep -q 'parcel + clone PASS' v12/final-runtime.log
+grep -q 'status bar decoration bound' v12/final-runtime.log
+grep -q 'default attr=' v12/final-runtime.log
+echo 'single bridge initialization PASS'

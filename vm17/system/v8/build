@@ -1,0 +1,19 @@
+set -eu
+mkdir -p v8/bin v8/d8 v8/assets/r2
+cp -R v6/assets/r2/ v8/assets/r2/
+cp v6/classes2.dex v8/
+unzip -joq com.smartisanos.keyguard.apk 'res/drawable-400dpi-v4/keyguard_lock_pattern_view_background.png' 'res/drawable-400dpi-v4/password_input_bg.9.png' 'res/drawable-xxhdpi-v4/face_loop_*.png' -d v8/assets/r2
+unzip -joq com.android.systemui.apk 'res/drawable-nodpi-v4/fingerprint_icon.png' -d v8/assets/r2
+unzip -joq com.android.systemui.apk "res/drawable-400dpi-v4/smaritisan_stat_sys_battery_[0-9]*.png" "res/drawable-400dpi-v4/smaritisan_stat_sys_powersave_battery_[0-9]*.png" -d v8/assets/r2
+sed "s/if(original==null/FactoryPower.bind(v);if(original==null/" v4/Visual.java >v8/Visual.java
+lib=../../android-37.0/android.jar
+sed "s/p.setFitInsetsTypes(0);/p.setFitInsetsTypes(WindowInsets.Type.navigationBars());p.setFitInsetsIgnoringVisibility(true);/" v6/Panel.java >v8/Panel.java
+javac --release 11 -cp "$lib" -d v8/bin v7/Appearance.java v6/Grid.java v8/Visual.java v8/FactoryPower.java v8/Panel.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v8/bin --output v8/d8 v8/bin/r2/*.class
+cp v8/d8/classes.dex v8/classes4.dex
+cp Sys17.apk v8/uns.apk
+(cd v8;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v8/uns.apk v8/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v8/ui.apk v8/al.apk
+apksigner verify v8/ui.apk
+for f in classes.dex classes2.dex classes4.dex classes5.dex;do unzip -p v8/ui.apk "$f"|cmp - "v8/$f";done

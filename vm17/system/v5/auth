@@ -1,0 +1,19 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5586
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2Auth
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+adb shell 'input keyevent 224;input keyevent HOME;sleep 2'
+bash v4/authcheck set
+trap 'bash v4/authcheck clear' EXIT
+sleep 2
+adb shell 'input keyevent 224;sleep 2;input swipe 510 1800 510 260 500;sleep 3'
+for n in {1..6};do
+ adb shell dumpsys activity service com.android.systemui/.SystemUIService >v5/layout
+ grep -q 'mBouncerShowing=true' v5/layout && break
+ sleep 1
+done
+grep -E 'mBouncerShowing|NumPadKey\{|id/(key_enter|delete_button|pin_container|view_flipper|keyguard_pin_view)\}' v5/layout
+python3 v5/touch.py
+sleep 5
+adb shell 'dumpsys window |grep -E "mDreamingLockscreen|mCurrentFocus";dumpsys activity service com.android.systemui/.SystemUIService |grep mBouncerShowing;pidof com.android.systemui'
+adb shell dumpsys window |grep -q 'mDreamingLockscreen=false'

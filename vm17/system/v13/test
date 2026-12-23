@@ -1,0 +1,18 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+pkg=local.r2os.windowcheck13
+if adb shell pm path "$pkg"|grep -q '^package:';then echo 'test package already present';exit 1;fi
+adb shell 'input keyevent 224;sleep 1.2;input swipe 510 1800 510 250 520;sleep 2;input keyevent HOME;sleep 1.5'
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+adb install --no-incremental v13/probe/signed.apk
+trap 'adb uninstall "$pkg"' EXIT
+adb shell screenrecord --size 720x1560 --bit-rate 3500000 --time-limit 24 /sdcard/R2Window13.mp4 >v13/record.log 2>&1 &
+r=$!
+sleep .8
+adb shell am start -W -n "$pkg/.Check"
+wait "$r"
+adb pull /sdcard/R2Window13.mp4 v13/probe.mp4
+adb logcat -d -s R2Register:I R2Services:I R2WindowTest:I R2Bridge:I R2Boot:I >v13/window.log
+adb shell 'dumpsys window|grep mCurrentFocus;pidof com.android.systemui;pidof local.r2os.parser13'

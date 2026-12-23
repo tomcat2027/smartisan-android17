@@ -1,0 +1,11 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys window|grep mCurrentFocus|grep smt_launcher
+adb shell 'am start -W -n com.smartisanos.calculator/.Calculator;sleep 2;am start -W -n com.smartisanos.clock/.activity.ClockActivity;sleep 2' |grep -E 'Status|Activity|LaunchState'
+adb shell screenrecord --size 720x1560 --bit-rate 5500000 --time-limit 15 /sdcard/R2Switch12.mp4 >v12/switchrecord.log 2>&1 &
+r=$!
+sleep .8
+adb shell 'am start -W -n com.smartisanos.calculator/.Calculator;sleep 2;dumpsys window|grep mCurrentFocus;am start -W -n com.smartisanos.clock/.activity.ClockActivity;sleep 2;dumpsys window|grep mCurrentFocus;input keyevent BACK;sleep 2;input keyevent HOME;sleep 2;dumpsys window|grep mCurrentFocus'
+wait "$r"
+adb pull /sdcard/R2Switch12.mp4 v12/switch.mp4

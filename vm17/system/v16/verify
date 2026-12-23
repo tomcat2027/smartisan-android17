@@ -1,0 +1,11 @@
+set -eu
+sed 's/public class Index/public class StreamIndex/;s@!id.startsWith("Lcom/android/systemui/")@!id.startsWith("Lr2/") \&\& !id.startsWith("Lcom/android/systemui/statusbar/CommandQueue") \&\& !id.endsWith("/NotificationListener;")@' v12/Index.java >v16/StreamIndex.java
+javac -cp '../*' v16/StreamIndex.java
+java -Xmx512m -XX:ActiveProcessorCount=2 -cp 'v16:../*' StreamIndex source v16/ui.apk |awk -F'\t' '$1=="R" && $2~/(Flow;|Events;|BarState;->attach|PhoneStatusBar;|CommandQueue;->addCallbacks|CommandQueue;->animate|CommandQueue\$H;->handleMessage|NotificationListener;->onNotification|StatusBarComponentBuilder;|DaggerSystemUIRootComponent;->get)/' >v16/edges.tsv
+python3 - <<'PY'
+from pathlib import Path
+edges=[x.strip().split('\t') for x in Path('v16/edges.tsv').read_text().splitlines()]
+for a,b in [("PhoneStatusBar;->queue","CommandQueue;->addCallbacks"),("CommandQueue;->addCallbacks","CommandQueue;->addCallback("),("PhoneStatusBar;->disable","Flow;->disabled"),("PhoneStatusBar;->setWindowState","Flow;->window"),('CommandQueue$H;->handleMessage','Flow;->command'),('NotificationListener;->onNotificationPosted','Flow;->post'),('NotificationListener;->onNotificationRemoved','Flow;->remove'),('NotificationListener;->onNotificationRankingUpdate','Flow;->rank'),('BarState;->attach','PhoneStatusBar;->attach'),('PhoneStatusBar;->attach','StatusBarComponent$Builder;->build'),('StatusBarComponentBuilder;->build','StatusBarComponentImpl;-><init>'),('Events;->posted','Flow;->addNotification'),('Events;->posted','Flow;->updateNotification'),('Events;->removed','Flow;->removeNotification'),('Events;->ranked','Flow;->updateNotificationRanking'),('Flow;->updateNotification','NotificationGroupManager;->onEntryUpdated'),('Flow;->removeNotification','NotificationGroupManager;->onEntryRemoved')]:
+ assert any(a in x and b in y for _,x,y in edges),a
+ print('PASS',a,b)
+PY

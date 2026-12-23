@@ -1,0 +1,13 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test ! -e v7/temporary.lock
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+adb shell sync
+adb reboot
+sleep 4
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1 ];do sleep 2;done
+sleep 16
+bash v7/phone >v7/boot2.log
+adb shell 'input keyevent 224;sleep 1.2;input swipe 510 1850 510 260 520;sleep 2;input keyevent HOME;sleep 2;dumpsys window|grep mCurrentFocus'

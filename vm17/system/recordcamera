@@ -1,0 +1,22 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name |grep -q R2OS
+adb shell 'input keyevent HOME;am force-stop com.r2smart.camera2;am start -W -n com.r2smart.camera2/com.android.camera.CameraLauncher'
+pid=$(adb shell pidof com.r2smart.camera2 |tr -d '\r')
+test -n "$pid"
+for i in {1..24};do
+ if adb logcat -d --pid="$pid" -s R2Preview|grep -q 'frame 1 ';then break;fi
+ sleep 1
+done
+adb shell dumpsys window |grep mCurrentFocus|grep -q com.r2smart.camera2
+adb shell screenrecord --size 720x1560 --bit-rate 5000000 --time-limit 13 /sdcard/liveCam.mp4 >capture.log 2>&1 &
+rec=$!
+sleep 2
+adb exec-out screencap -p >camera-A.png
+sleep 5
+adb exec-out screencap -p >camera-B.png
+wait $rec
+adb logcat -d --pid="$pid" -s R2Preview >preview.log
+adb shell 'dumpsys media.camera' |grep -E 'Camera ID: 1, Cost|CONNECT device 1 client for package com.r2smart.camera2'|head -2 >>preview.log
+adb shell input keyevent HOME
+adb pull /sdcard/liveCam.mp4 liveCam.mp4

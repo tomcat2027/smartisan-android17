@@ -1,0 +1,7 @@
+set -e
+test "$ANDROID_SERIAL" = emulator-5584
+adb emu avd name|grep -q R2OS
+bash kitbuild
+adb install --no-incremental -r kit.apk
+adb shell 'input keyevent HOME;am start -n local.r2os.kit/.SystemKit;sleep 2;dumpsys window |grep mCurrentFocus'
+adb logcat -d -s R2Walls R2Wallpaper|tail -12

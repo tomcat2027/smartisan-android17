@@ -1,0 +1,6 @@
+from pathlib import Path
+p=Path('files/com/smartisan/filemanager/util/OpenHelper.smali')
+s=p.read_text().replace('{v2, p0, v1, v0, v3}, Lsmartisanos/api/PackageManagerSmt;->getAlwaysPreferredActivities(Landroid/content/pm/PackageManager;','{p0, v1, v0, v3}, Landroid/content/pm/PackageManager;->getPreferredActivities(')
+p.write_text(s)
+p=Path('files/com/smartisan/filemanager/util/SmartisanApi.smali')
+p.write_text(p.read_text().replace('invoke-virtual {v0, p0}, Lsmartisanos/api/ResolveInfoSmt;->get_chosenPriority(Landroid/content/pm/ResolveInfo;)I\n\n    move-result p0','iget p0, p0, Landroid/content/pm/ResolveInfo;->priority:I'))

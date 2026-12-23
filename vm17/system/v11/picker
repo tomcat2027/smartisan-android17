@@ -1,0 +1,15 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+adb shell dumpsys lock_settings|grep 'CredentialType: NONE'
+test ! -e v11/temporary.lock
+adb shell settings get system ringtone|cmp - v11/default.before
+adb shell 'am start -W -a android.intent.action.RINGTONE_PICKER --ei android.intent.extra.ringtone.TYPE 1|grep Activity;sleep 1;input swipe 500 1850 500 330 95;sleep .9;input swipe 500 1850 500 330 95;sleep 1;input swipe 510 1800 510 400 185;sleep 1.5'
+adb exec-out screencap -p >v11/ringtones.png
+adb shell 'input keyevent BACK;sleep 1;dumpsys window|grep mCurrentFocus'
+adb shell settings get system ringtone|cmp - v11/default.before
+for vol in internal external;do
+ adb shell content query --uri content://media/$vol/audio/media --projection _data:title:is_ringtone |grep '/R2_.*is_ringtone=1'
+done >v11/after.log
+test "$(grep -c '/Ringtones/' v11/after.log)" -eq 11
+test "$(grep -c '/product/' v11/after.log)" -eq 5

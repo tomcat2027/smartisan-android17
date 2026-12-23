@@ -1,0 +1,8 @@
+set -e
+java -cp '*' org.jf.smali.Main a --api 30 apps/$1 -o apps/$1.dex 2>apps/$1.err
+if test -s apps/$1.err; then head apps/$1.err; exit 1;fi
+
+if [ "$1" = gallery-secondary ]; then
+ mkdir -p repack
+ d8 --min-api 30 --output repack apps/gallery-secondary.dex && cp repack/classes.dex apps/gallery-secondary.dex
+fi
