@@ -1,0 +1,29 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+test "$(adb shell getprop sys.boot_completed|tr -d '\r')" = 1
+work=$(mktemp -d v18/preview.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+python3 v18/resources.py
+cp com.android.systemui.apk v18/resources/raw.apk
+(cd v18/resources; zip -q0 raw.apk resources.arsc res/layout/status_bar_toggle_slider.xml res/layout/qs_customize_panel_content.xml; zipalign -f -P 16 4 raw.apk com.android.systemui.apk)
+cp v14/orig/smartisanos/view/animation/Tween*.smali "$work"/
+cp v18/vendor/com/android/internal/statusbar/IStatusBarSmtEx*.smali "$work"/
+cp v18/vendor/smartisanos/api/*.smali "$work"/
+cp v18/vendor/android/app/SmtOpsManagerSmtImpl.smali "$work"/
+cp v18/vendor/smartisanos/util/DeviceType.smali "$work"/
+python3 v18/compat.py "$work"
+java -XX:ActiveProcessorCount=2 -Xmx512m -cp '../*' org.jf.smali.Main a -j 2 --api 35 "$work" -o v18/original.dex
+lib=../../android-37.0/android.jar
+mkdir -p v18/converted
+d8 --min-api 35 --lib "$lib" --output v18/converted v18/original.dex
+cp v18/converted/classes.dex v18/compat.dex
+mkdir -p v18/oembin v18/oemdex
+javac --release 11 -cp "$lib:v18/bin:v18/stub" -d v18/oembin v18/OemTest.java
+d8 --min-api 35 --lib "$lib" --classpath v18/bin --classpath v18/stub --output v18/oemdex v18/oembin/r2/OemTest*.class
+d=$(adb shell 'mktemp -d /data/local/tmp/r2test.XXXXXX'|tr -d '\r')
+[[ "$d" == /data/local/tmp/r2test.?????? ]]
+trap 'rm -rf "$work"; adb shell "rm -f $d/smartisanos.jar $d/compat.dex $d/classes.dex $d/com.android.systemui.apk; rmdir $d"' EXIT
+adb push ../smartisanos.jar v18/compat.dex v18/oemdex/classes.dex v18/resources/com.android.systemui.apk "$d/"
+adb shell "chmod 444 $d/smartisanos.jar $d/compat.dex $d/classes.dex $d/com.android.systemui.apk && OEM_APK=$d/com.android.systemui.apk CLASSPATH=$d/classes.dex:$d/compat.dex:$d/com.android.systemui.apk:$d/smartisanos.jar app_process /system/bin r2.OemTest"

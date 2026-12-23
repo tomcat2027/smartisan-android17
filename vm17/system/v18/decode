@@ -1,0 +1,17 @@
+set -eu
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/phone/StatusBarWindowView$LayoutParams;' -o v18/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/BaseStatusBar$5;' -o v18/orig
+types=$(awk -F'\t' '$1=="C" && $2~/^Lcom\/android\/internal\/statusbar\/IStatusBarSmtEx/{print $2}' v12/vendor.tsv|paste -sd, -)
+api=$(awk -F'\t' '$1=="C" && $2~/^Lsmartisanos\/api\//{print $2}' v12/vendor.tsv|paste -sd, -)
+types="$types,$api,Landroid/app/SmtOpsManagerSmtImpl;,Lsmartisanos/util/DeviceType;"
+test -n "$api"
+for entry in $(unzip -Z1 ../framework.jar|grep '^classes[0-9]*\.dex$');do
+ unzip -p ../framework.jar "$entry" >v18/framework.dex
+ java -cp '../*' org.jf.baksmali.Main d -j 2 v18/framework.dex --classes "$types" -o v18/vendor
+done
+test "$(find v18/vendor -name 'IStatusBarSmtEx*.smali' |wc -l)" -eq 4
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/CommandQueue;,Lcom/android/systemui/statusbar/phone/PanelView;' -o v18/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/phone/NotificationPanelView;,Lcom/android/systemui/classifier/FalsingManager;,Lcom/android/systemui/analytics/DataCollector;,Lcom/android/systemui/Dependency;,Lcom/android/systemui/statusbar/phone/DarkIconDispatcherImpl;' -o v18/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/policy/UserSwitcherController;,Lcom/android/systemui/statusbar/policy/StatusBarController;,Lcom/android/systemui/statusbar/phone/NavigationModeController;,Lcom/android/systemui/statusbar/phone/LightBarController;' -o v18/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/statusbar/policy/SmartisanBatteryController;' -o v18/orig
+java -cp '../*' org.jf.baksmali.Main d -j 2 v6/ui10.dex --classes 'Lcom/android/systemui/classifier/HumanInteractionClassifier;' -o v18/orig

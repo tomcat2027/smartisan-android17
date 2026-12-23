@@ -1,0 +1,13 @@
+set -eu
+test "$ANDROID_SERIAL" = emulator-5584
+test "$(adb shell getprop ro.boot.qemu.avd_name|tr -d '\r')" = R2OS
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+lib=../../android-37.0/android.jar
+mkdir -p v18/checkbin v18/checkdex
+javac --release 11 -cp "$lib:v18/bin:v18/stub" -d v18/checkbin v18/GraphTest.java
+d8 --min-api 35 --lib "$lib" --classpath v18/bin --classpath v18/stub --output v18/checkdex v18/checkbin/r2/GraphTest*.class
+d=$(adb shell 'mktemp -d /data/local/tmp/r2test.XXXXXX'|tr -d '\r')
+[[ "$d" == /data/local/tmp/r2test.?????? ]]
+trap 'adb shell "rm -f $d/classes.dex $d/ui.apk; rmdir $d"' EXIT
+adb push v18/checkdex/classes.dex v18/ui.apk "$d/"
+adb shell "chmod 444 $d/classes.dex $d/ui.apk && CLASSPATH=$d/classes.dex:$d/ui.apk app_process /system/bin r2.GraphTest"

@@ -1,0 +1,20 @@
+set -eu
+bash v13/cert
+mkdir -p v18/{bin,d8,stub,assets/r2}
+cp -R v12/assets/r2/ v18/assets/r2/
+lib=../../android-37.0/android.jar
+cp v17/{FrameworkBridge,BarState,PhoneStatusBar,Registration,NotificationGroupManager,NotificationGroupManager_Factory,Tray,Flow,Events}.java v18/
+cp v17/Panel.java v18/
+cp v17/classes.dex v17/classes2.dex v17/classes3.dex v18/
+cp -R v17/assets/r2/ v18/assets/r2/
+python3 v18/connect.py
+javac --release 11 -cp "$lib" -d v18/stub v18/StatusBarWindowView.java v12/SystemUiDecoration.java v12/UIHandler.java v18/PhoneStatusBar.java v18/Registration.java v18/BarState.java v10/TaskMotion.java
+javac --release 11 -cp "$lib:v18/stub" -d v18/bin v18/FrameworkBridge.java v12/WindowMotion.java v18/BarState.java v13/PlatformServices.java v13/SmsCertificate.java v11/Appearance.java v11/Grid.java v11/Overview.java v11/Controls.java v9/Visual.java v12/FactoryPower.java v11/FactorySignals.java v11/Policy.java v18/Port.java v18/ExpandableNotificationRow.java v18/Panel.java v18/Tray.java v18/Flow.java v18/Events.java v18/NotificationGroupManager*.java v6/PinArt.java v6/Module.java v6/DateTimeController.java v6/SmartisanStatusBarExpandedHeader.java v6/FactoryTime.java v4/SmartisanQSContainer.java
+d8 --min-api 35 --lib "$lib" --classpath v18/bin --classpath v18/stub --output v18/d8 v18/bin/r2/*.class
+cp v18/d8/classes.dex v18/classes4.dex
+cp Sys17.apk v18/uns.apk
+(cd v18;zip -qd uns.apk 'META-INF/*' || true;zip -q0 uns.apk classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;zip -qr uns.apk assets/r2)
+zipalign -f -P 16 4 v18/uns.apk v18/al.apk
+apksigner sign --key aosp/platform.pk8 --cert aosp/platform.x509.pem --out v18/ui.apk v18/al.apk
+apksigner verify v18/ui.apk
+for f in classes.dex classes2.dex classes3.dex classes4.dex classes5.dex;do unzip -p v18/ui.apk "$f"|cmp - "v18/$f";done

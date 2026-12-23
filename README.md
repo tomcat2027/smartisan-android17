@@ -1,10 +1,10 @@
 # Smartisan Android 17
 
-面向 Android 17（API 37）的非官方 Smartisan OS 8.5.3 移植实验。当前系统实验版本为 **R2OS v17**。原厂部分逻辑已接入 Android 17 的 SystemUI，完整原厂主进程与窗口树尚未独立运行。
+面向 Android 17（API 37）的非官方 Smartisan OS 8.5.3 移植实验。当前系统实验版本为 **R2OS v18**。隔离进程已调用原厂 PhoneStatusBar 的 23 参数构造器，并完成 123 节点窗口树的离屏布局。实际显示仍由 Android 17 SystemUI 托管，完整原厂主进程尚未独立运行。
 
 | 方向 | 源码与说明 |
 | --- | --- |
-| 系统移植 | [v17 通知行、悬浮通知和系统栏](vm17/system/README-17.md) · [v16 事件流与窗口组件](vm17/system/README-16.md) · [历版补丁](vm17/system/) |
+| 系统移植 | [v18 原厂构造与窗口树](vm17/system/README-18.md) · [v17 通知行、悬浮通知和系统栏](vm17/system/README-17.md) · [v16 事件流与窗口组件](vm17/system/README-16.md) · [历版补丁](vm17/system/) |
 | 原版应用兼容 | [桌面和应用的适配记录](vm17/README.md) · [构建及兼容脚本](vm17/) |
 | 17 个独立应用 | [Java 源码](src/) · [包名表](apps.txt) · [验证工具](tests/) · 下方功能表 |
 

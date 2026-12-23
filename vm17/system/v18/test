@@ -1,0 +1,30 @@
+set -eu
+. v17/tools
+test "$(adb shell getprop ro.build.version.sdk|tr -d '\r')" = 37
+pid=$(adb shell pidof com.android.systemui|tr -d '\r')
+test -n "$pid"
+adb shell 'dumpsys window|grep mCurrentFocus'|grep smt_launcher
+start=$(adb shell date +%s |tr -d '\r')
+trap 'adb shell cmd statusbar collapse' EXIT
+for page in notices quick command; do
+ case "$page" in
+ notices) adb shell input swipe 350 1 350 1790 480;;
+ quick) adb shell input swipe 930 1 930 1790 480;;
+ command) adb shell cmd statusbar expand-notifications;;
+ esac
+ sleep 1
+ adb shell 'dumpsys window|grep mCurrentFocus'|grep SmartisanQSContainer
+ adb exec-out screencap -p >v18/"$page".png
+ sips -Z 620 v18/"$page".png --out v18/"$page"-small.png >/dev/null
+ adb shell dumpsys activity service com.android.systemui/.SystemUIService |grep -E 'r2.oem.statusbar.phone.StatusBarWindowView|SmartisanQSContainer|r2.Panel\$Grid' >v18/"$page".tree || true
+ if [ "$page" = quick ];then adb shell input keyevent BACK;else adb shell cmd statusbar collapse;fi
+ sleep 1
+ adb shell 'dumpsys window|grep mCurrentFocus'|grep smt_launcher
+ test "$(adb shell pidof com.android.systemui|tr -d '\r')" = "$pid"
+done
+adb logcat -d -v epoch --pid="$pid" -s R2Tree:I |awk -v start="$start" '$1+0>=start' >v18/tree.log
+cat v18/tree.log
+test "$(grep -c 'released=true' v18/tree.log)" = 3
+test "$(grep -c 'attached r2.oem.statusbar.phone.StatusBarWindowView > SmartisanQSContainer > Grid qs=false params=r2.oem.statusbar.phone.StatusBarWindowView\$LayoutParams' v18/tree.log)" = 2
+test "$(grep -c 'Grid qs=true' v18/tree.log)" = 1
+! grep -q fallback v18/tree.log || exit 1
